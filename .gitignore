@@ -1,0 +1,8 @@
+node_modules
+.shots
+dist
+*.local
+.DS_Store
+.claude
+wonder-city-spel
+wonder-city-spel.zip
