@@ -238,5 +238,5 @@ export function sunPosition(hour: number): { elevation: number; azimuth: number 
   return { elevation: THREE.MathUtils.radToDeg(el), azimuth: THREE.MathUtils.radToDeg(az) };
 }
 
-const WEATHER_ICON = { clear: 'sun', cloudy: 'cloud', rain: 'rain', hail: 'hail', snow: 'snow', fog: 'fog' } as const;
-const WEATHER_TEXT = { clear: 'weatherClear', cloudy: 'weatherCloudy', rain: 'weatherRain', hail: 'weatherHail', snow: 'weatherSnow', fog: 'weatherFog' } as const;
+export const WEATHER_ICON = { clear: 'sun', cloudy: 'cloud', rain: 'rain', hail: 'hail', snow: 'snow', fog: 'fog' } as const;
+export const WEATHER_TEXT = { clear: 'weatherClear', cloudy: 'weatherCloudy', rain: 'weatherRain', hail: 'weatherHail', snow: 'weatherSnow', fog: 'weatherFog' } as const;

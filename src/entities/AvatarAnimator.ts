@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clamp, dampFactor, smoothstep } from '../core/MathUtils';
+import type { AvatarMove } from '../net/protocol';
 import { MOCAP_JOINTS, MocapLibrary, type MocapClipName, type MocapJoint } from './MocapLibrary';
 
 const mq = new THREE.Quaternion();
@@ -99,6 +100,9 @@ export class AvatarAnimator {
   mood = 0.6;
   /** Holding something from the backpack in the right hand. */
   holding = false;
+  /** Looking at the phone in the right hand. */
+  phoning = false;
+  private phoneK = 0;
   /** 0..1: the jetpack is firing (legs straighten, arms out like a superhero). */
   thrust = 0;
   /** Where to look, relative to the body (radians; set by the player from what's nearby). */
@@ -122,6 +126,9 @@ export class AvatarAnimator {
   /** On a bike: how far round the cranks are, and where their axle is from the hips (y, z) with the crank length. */
   pedals: { angle: number; y: number; z: number; length: number } | null = null;
   private rideT = 0;
+  /** What was last shown (for friends you play with), and who wants to know about one-off moves. */
+  readonly shown: { pose: AvatarPose; speed: number; vy: number; turn: number } = { pose: 'idle', speed: 0, vy: 0, turn: 0 };
+  onMove: ((move: AvatarMove) => void) | null = null;
 
   /** Motion capture: per-clip blend weights and clocks, the layer's overall weight, and the upper-body overlays. */
   private readonly moWeights = new Map<MocapClipName, number>();
@@ -146,23 +153,27 @@ export class AvatarAnimator {
 
   /** Touchdown: squash proportional to the impact speed (m/s). */
   land(impact: number): void {
+    this.onMove?.('land');
     this.squash = Math.max(this.squash, clamp((impact - 2) / 12, 0.15, 1));
   }
 
   /** Take-off stretch. */
   jump(): void {
+    this.onMove?.('jump');
     this.stretch = 1;
     this.squash = 0;
   }
 
   /** A forward somersault (double jump). */
   flip(): void {
+    this.onMove?.('flip');
     this.flipT = 0;
     this.flipDir = 1;
   }
 
   /** An air trick: a somersault forward or back, a pirouette, or the superhero dive. */
   trick(kind: 'flip' | 'backflip' | 'spin' | 'superman'): void {
+    this.onMove?.(kind);
     if (kind === 'flip' || kind === 'backflip') {
       this.flipT = 0;
       this.flipDir = kind === 'flip' ? 1 : -1;
@@ -172,6 +183,7 @@ export class AvatarAnimator {
 
   /** A forward safety roll after a big landing. */
   roll(): void {
+    this.onMove?.('roll');
     this.rollT = 0;
     this.squash = 0;
   }
@@ -182,6 +194,7 @@ export class AvatarAnimator {
 
   /** A big friendly wave with the right arm (layered over anything). */
   wave(seconds: number): void {
+    if (this.waveT <= 0) this.onMove?.('wave');
     this.waveT = seconds;
   }
 
@@ -197,11 +210,13 @@ export class AvatarAnimator {
 
   /** A big lightsaber swoosh with the right arm, from high up across the body. */
   swing(): void {
+    this.onMove?.('swing');
     this.swingT = 0;
   }
 
   /** The right arm's part in a lightsaber trick (the saber itself twirls or flies on its own). */
   saberTrick(kind: 'twirl' | 'toss' | 'eight', seconds: number): void {
+    this.onMove?.(kind);
     this.saberKind = kind;
     this.saberT = 0;
     this.saberLen = seconds;
@@ -209,6 +224,7 @@ export class AvatarAnimator {
 
   /** Bonk! Fall flat on the back, lie there a moment with stars, then get up. */
   tumble(): void {
+    this.onMove?.('tumble');
     this.tumbleT = 0;
     this.rollT = -1;
     this.flipT = -1;
@@ -221,6 +237,10 @@ export class AvatarAnimator {
    */
   update(dt: number, pose: AvatarPose, speed: number, verticalSpeed: number, turnRate = 0): void {
     if (dt <= 0) return;
+    this.shown.pose = pose;
+    this.shown.speed = speed;
+    this.shown.vy = verticalSpeed;
+    this.shown.turn = turnRate;
     this.time += dt;
     const t = zero();
     this.idleClock(dt, pose);
@@ -482,6 +502,16 @@ export class AvatarAnimator {
     if (this.holding && pose !== 'swim' && pose !== 'climb' && pose !== 'glide') {
       t.armR = -0.55; t.elbowR = -1.25; t.spreadR = 0.12;
     }
+    // The phone: held up in front of the chest, head bent over it.
+    this.phoneK += ((this.phoning && pose !== 'swim' && pose !== 'climb' && pose !== 'glide' ? 1 : 0) - this.phoneK) * dampFactor(9, dt);
+    if (this.phoneK > 0.01) {
+      const k = this.phoneK;
+      t.armR += (-0.7 - t.armR) * k;
+      t.elbowR += (-1.6 - t.elbowR) * k;
+      t.spreadR += (-0.14 - t.spreadR) * k;
+      t.headX += (0.3 - t.headX) * k;
+      t.headY *= 1 - k * 0.8;
+    }
     // Lightsaber swoosh: wind up high behind the shoulder, then sweep down and across.
     if (this.swingT >= 0 && pose !== 'swim' && pose !== 'glide') {
       this.swingT += dt / 0.42;
@@ -556,6 +586,7 @@ export class AvatarAnimator {
 
   /** Arms up, cheering (after finishing a quest; layered over standing or walking). */
   cheer(): void {
+    this.onMove?.('cheer');
     this.cheerT = 0;
   }
 
@@ -617,7 +648,7 @@ export class AvatarAnimator {
     const L = this.moLayer;
     if (L > 0.002 && active.length > 0) {
       // Hold an item, swing the saber or wave by hand: those arms stay procedural.
-      const holdR = (this.holding && pose !== 'swim') || this.swingT >= 0;
+      const holdR = ((this.holding || this.phoneK > 0.2) && pose !== 'swim') || this.swingT >= 0;
       for (const j of MOCAP_JOINTS) {
         const node = n[j];
         if (!node) continue;

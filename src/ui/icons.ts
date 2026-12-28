@@ -68,6 +68,7 @@ const PATHS = {
   music: '<path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
+  people: '<circle cx="8.5" cy="8" r="3.5"/><path d="M2 20v-1.5a6.5 6.5 0 0 1 13 0V20M15 4.8a3.5 3.5 0 0 1 0 6.4M17.5 13.4A6.5 6.5 0 0 1 22 18.8V20"/>',
   back: '<path d="M20 12H4M10 6l-6 6 6 6"/>',
   camera: '<path d="M3 8h4l2-3h6l2 3h4v11.5H3z"/><circle cx="12" cy="13" r="3.5"/>',
   seat: '<path d="M7 3v10h9M7 13v4h10v-4M8.5 17v4M15.5 17v4"/>',

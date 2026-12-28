@@ -5,13 +5,15 @@ import type { Engine, GameSystem } from '../core/Engine';
 import type { SaveProvider } from '../core/SaveSystem';
 import type { Player } from '../entities/Player';
 import { buildDealerCar, type VehicleManager } from '../entities/vehicles/VehicleManager';
+import { phonePaint } from '../render/PhoneModel';
+import { PhoneStage } from '../render/PhoneStage';
 import { type Contact, PhonePanel, type Service } from '../ui/PhonePanel';
 import type { Emergencies } from './Emergencies';
 import type { Jobs } from './Jobs';
 import type { Money } from './Money';
 import type { Quests } from './Quests';
 import type { WorldGenerator } from '../world/WorldGenerator';
-import type { Atmosphere } from './Atmosphere';
+import { type Atmosphere, WEATHER_ICON, WEATHER_TEXT } from './Atmosphere';
 import type { Traffic } from './Traffic';
 
 /** How long the car takes to float down under its balloons (s), and from how high. */
@@ -40,7 +42,8 @@ interface FloatAway {
 }
 
 /**
- * The explorer's phone (F or the 📱 button). Call the car dealer and pick a
+ * The explorer's phone (F or the 📱 button), a real one in 3D that you hold
+ * in front of you: apps for quests, work, the map and the bank. Call the car dealer and pick a
  * car and a color: a few seconds later it floats down beside you under a
  * bunch of balloons, ready to drive. Your car is remembered, so "My car"
  * brings it back wherever you are. You can also call a taxi. No calls while
@@ -54,6 +57,7 @@ export class Phone implements GameSystem {
   private readonly traffic: Traffic;
   private readonly atmosphere: Atmosphere;
   private readonly panel: PhonePanel;
+  private readonly stage: PhoneStage;
   private readonly floating: FloatAway[] = [];
   private readonly balloonGeometry = new THREE.SphereGeometry(0.55, 16, 12).scale(1, 1.2, 1);
   private readonly stringGeometry = new THREE.CylinderGeometry(0.01, 0.01, 1, 4).translate(0, 0.5, 0);
@@ -72,6 +76,11 @@ export class Phone implements GameSystem {
   money: Money | null = null;
   /** Work (💼 in the phone); set by main. */
   jobs: Jobs | null = null;
+  /** Apps that open a screen of their own; set by main. */
+  openMap: (() => void) | null = null;
+  openTogether: (() => void) | null = null;
+  /** Is a friend waiting for an answer? */
+  friendWaiting: (() => boolean) | null = null;
   /** The neighbourhood (🏘️ in the phone); set by main. */
   community: { summary(): string; openPanel(onClose: () => void): void; closePanel(): void } | null = null;
 
@@ -87,14 +96,23 @@ export class Phone implements GameSystem {
       call: (c) => this.call(c),
       emergency: (s) => this.emergency(s),
       order: (model, color) => this.placeOrder(model, color, true),
+      look: (car, hole) => this.stage.showCar(car && buildDealerCar(engine.assets, car.model, car.color).root, hole),
       job: (id) => this.job(id),
+      home: () => {
+        engine.events.emit('phone:beep', {});
+        this.next = null;
+        this.home();
+      },
       close: () => this.close(),
     });
+    this.stage = new PhoneStage(engine, this.panel.face);
   }
 
   update(dt: number): void {
     const input = this.engine.input.snapshot;
+    this.stage.update(this.engine.frameTime);
     if (this.panel.open) {
+      if (this.player.standing) this.player.pose(this.engine.frameTime);
       // Esc (engine) or F again put the phone away.
       if (!this.engine.states.is('map') || input.phonePressed) this.close();
       // Screens move on in real time while the game is paused behind the phone.
@@ -125,6 +143,7 @@ export class Phone implements GameSystem {
 
   dispose(): void {
     this.panel.root.remove();
+    this.stage.dispose();
     if (this.order) this.clearDrop(this.order);
     for (const f of this.floating) f.group.removeFromParent();
     this.balloonGeometry.dispose();
@@ -143,9 +162,12 @@ export class Phone implements GameSystem {
     this.engine.input.releasePointer();
     this.engine.states.transition('map');
     this.engine.events.emit('phone:open', { open: true });
+    this.engine.uiRoot.classList.add('is-phone');
+    this.stage.open(phonePaint(this.player.figure), this.player);
+    this.player.phoneOut = !this.player.driving;
     if (this.player.driving) {
       // Safety first, even in a game.
-      this.panel.showMessage(this.clock, '🚦', this.engine.i18n.t('phoneNotWhileDriving'));
+      this.panel.showMessage('🚦', this.engine.i18n.t('phoneNotWhileDriving'));
       this.later(2.2, () => this.close());
       return;
     }
@@ -153,11 +175,18 @@ export class Phone implements GameSystem {
   }
 
   private home(): void {
-    const t = this.engine.i18n.t.bind(this.engine.i18n);
     const owned = this.owned ? CAR_MODELS.find((m) => m.id === this.owned?.model) : undefined;
     const q = this.quests;
-    const c = this.community;
-    this.panel.showHome(this.clock, owned ? `${owned.emoji} ${this.engine.i18n.t(owned.name)}` : null, q ? `⭐ ${q.stickers} / ${q.list().length}` : undefined, c ? c.summary() : undefined, this.jobs ? t(this.jobs.working?.title ?? 'contactJobsSub') : undefined);
+    const { kind } = this.atmosphere.weather;
+    this.panel.showHome(this.clock, {
+      day: this.money?.today ?? 1,
+      weather: { icon: WEATHER_ICON[kind], text: WEATHER_TEXT[kind] },
+      coins: this.money?.wallet ?? 0,
+      car: owned ? this.engine.i18n.t(owned.name) : null,
+      quests: q ? `${q.stickers}/${q.list().length}` : null,
+      working: Boolean(this.jobs?.working),
+      friendWaiting: this.friendWaiting?.() ?? false,
+    });
   }
 
   private showJobs(): void {
@@ -176,7 +205,7 @@ export class Phone implements GameSystem {
       this.close();
       return;
     }
-    this.panel.showMessage(this.clock, '💼', this.engine.i18n.t(this.player.indoors ? 'jobIndoors' : 'jobNoneHere'));
+    this.panel.showMessage('💼', this.engine.i18n.t(this.player.indoors ? 'jobIndoors' : 'jobNoneHere'));
     this.later(3, () => this.showJobs());
   }
 
@@ -185,6 +214,9 @@ export class Phone implements GameSystem {
     this.community?.closePanel();
     this.next = null;
     this.panel.hide();
+    this.stage.close();
+    this.player.phoneOut = false;
+    this.engine.uiRoot.classList.remove('is-phone');
     this.engine.events.emit('phone:open', { open: false });
     if (this.engine.states.is('map')) this.engine.states.transition('playing');
   }
@@ -205,20 +237,27 @@ export class Phone implements GameSystem {
       this.engine.events.emit('ui:toast', { icon: 'car', text: coming ? 'taxiComing' : 'waveAtStreet' });
       return;
     }
-    const name = contact === 'dealer' ? t('contactDealer') : contact === 'emergency' ? t('contact112') : contact === 'garage' ? t('contactGarage') : t('contactMyCar');
-    this.panel.showCalling(this.clock, contact === 'dealer' ? '🧑‍💼' : contact === 'emergency' ? '🆘' : contact === 'garage' ? '🔧' : '🔑', name);
-    if (contact === 'community' && this.community) {
-      // The neighbourhood app is a big screen of its own over the phone (the game stays paused); closing it goes back to the contacts.
-      this.community.openPanel(() => this.home());
+    if (contact === 'map' || contact === 'together') {
+      this.close();
+      (contact === 'map' ? this.openMap : this.openTogether)?.();
+      return;
+    }
+    if (contact === 'community') {
+      // The neighbourhood app is a big screen of its own over the phone (the game stays paused); closing it goes back.
+      this.community?.openPanel(() => this.home());
       return;
     }
     if (contact === 'jobs') {
       this.showJobs();
       return;
     }
-    if (contact === 'quests' && this.quests) {
+    if (contact === 'quests') {
       const q = this.quests;
-      this.panel.showQuests(this.clock, `⭐ ${t('questStickers')}: ${q.stickers} / ${q.list().length}`, q.list().map((r) => ({ ...r, title: t(r.title) })));
+      if (q) this.panel.showQuests(this.clock, q.stickers, q.list().map((r) => ({ ...r, title: t(r.title) })));
+      return;
+    }
+    if (contact === 'dealer') {
+      this.panel.showDealer(this.clock);
       return;
     }
     if (contact === 'bank') {
@@ -232,6 +271,10 @@ export class Phone implements GameSystem {
       this.panel.showBank(this.clock, m?.wallet ?? 0, m?.bank ?? 0, lines);
       return;
     }
+    if (contact === 'garage') this.panel.showCalling('🔧', t('contactGarage'));
+    else if (contact === 'emergency') this.panel.showCalling('🆘', t('contact112'));
+    else this.panel.showCalling('🔑', t('contactMyCar'));
+    this.stage.ring(3);
     if (contact === 'garage') {
       // Roadside help picks up after one ring and sends the van to your car.
       this.engine.events.emit('phone:ring', {});
@@ -242,7 +285,8 @@ export class Phone implements GameSystem {
       // 112 answers fast.
       this.later(1.2, () => {
         this.engine.events.emit('phone:say', { text: '🎧🙂' });
-        this.panel.showEmergency(this.clock);
+        this.stage.ring(0);
+        this.panel.showEmergency();
       });
       this.engine.events.emit('phone:ring', {});
       return;
@@ -250,13 +294,9 @@ export class Phone implements GameSystem {
     this.engine.events.emit('phone:ring', {});
     this.later(1.1, () => this.engine.events.emit('phone:ring', {}));
     const pickUp = (): void => {
-      if (contact === 'dealer') {
-        this.engine.events.emit('phone:say', { text: '👋😊🚗' });
-        this.panel.showDealer(this.clock);
-      } else if (this.owned) {
-        this.engine.events.emit('phone:say', { text: '👍🚗' });
-        this.placeOrder(this.owned.model, this.owned.color, false);
-      }
+      if (!this.owned) return;
+      this.engine.events.emit('phone:say', { text: '👍🚗' });
+      this.placeOrder(this.owned.model, this.owned.color, false);
     };
     this.later(1.1, () => {
       this.engine.events.emit('phone:ring', {});
@@ -270,7 +310,7 @@ export class Phone implements GameSystem {
     this.engine.events.emit('phone:beep', {});
     // Roadside help costs money (112 never does).
     if (service === 'mechanic' && this.money && !this.money.canAfford(MECHANIC_PRICE)) {
-      this.panel.showMessage(this.clock, '🔧', `${t('moneyNotEnough')} (🪙${this.money.wallet} / ${MECHANIC_PRICE})`);
+      this.panel.showMessage('🔧', `${t('moneyNotEnough')} (🪙${this.money.wallet} / ${MECHANIC_PRICE})`);
       this.later(3, () => this.close());
       return;
     }
@@ -286,7 +326,7 @@ export class Phone implements GameSystem {
       fine: 'mechanicCarFine',
       nocar: 'mechanicNoCar',
     } as const;
-    this.panel.showMessage(this.clock, emoji, t(text[result]));
+    this.panel.showMessage(emoji, t(text[result]));
     this.later(2.6, () => this.close());
   }
 
@@ -296,7 +336,7 @@ export class Phone implements GameSystem {
     // Buying a new car costs coins (bringing your own car back is free).
     const price = CAR_MODELS.find((m) => m.id === model)?.price ?? 0;
     if (bought && this.money && !this.money.spend(price, 'moneyCar')) {
-      this.panel.showMessage(this.clock, '🧑‍💼', `${t('dealerNoMoney')} (🪙${this.money.wallet} / ${price})`);
+      this.panel.showMessage('🧑‍💼', `${t('dealerNoMoney')} (🪙${this.money.wallet} / ${price})`);
       this.later(3.2, () => this.panel.showDealer(this.clock));
       return;
     }
@@ -304,7 +344,7 @@ export class Phone implements GameSystem {
     this.owned = { model, color };
     if (this.order) this.clearDrop(this.order);
     this.order = { model, color, wait: DELIVERY_TIME, drop: -1, feet: new THREE.Vector3(), facing: 0, visual: null, balloons: null };
-    this.panel.showMessage(this.clock, '📦', t(bought ? 'dealerThanks' : 'myCarComing'));
+    this.panel.showMessage('📦', t(bought ? 'dealerThanks' : 'myCarComing'));
     this.later(2.2, () => {
       this.close();
       this.engine.events.emit('ui:toast', { icon: 'car', text: 'carOnItsWay' });

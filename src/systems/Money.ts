@@ -77,6 +77,11 @@ export class Money implements GameSystem {
     this.offs = [engine.events.on('money:reward', ({ amount, reason }) => this.earn(amount, reason as StringKey))];
   }
 
+  /** Which day it is (counting from the first time you played). */
+  get today(): number {
+    return this.day;
+  }
+
   get wallet(): number {
     return this.walletCoins;
   }

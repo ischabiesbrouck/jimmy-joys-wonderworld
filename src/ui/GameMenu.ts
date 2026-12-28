@@ -12,7 +12,7 @@ import { icon, type IconName } from './icons';
 import { keyGroups, renderKeys } from './KeyList';
 import { meter } from './Meter';
 
-type PageId = 'main' | 'figure' | 'quests' | 'settings' | 'keys';
+type PageId = 'main' | 'figure' | 'together' | 'quests' | 'settings' | 'keys';
 
 interface Page {
   root: HTMLElement;
@@ -56,6 +56,11 @@ function nearest(from: HTMLElement, stops: readonly HTMLElement[], x: number, y:
 export class GameMenu implements GameSystem {
   /** Rows on the settings page that other systems fill in (sound, music, volume). */
   readonly options: HTMLElement;
+  /** The page for playing together, filled in by its own class. */
+  readonly togetherBody: HTMLElement;
+  onTogether: (() => void) | null = null;
+  /** Somebody is at the door: the menu opens on that page. */
+  knocking: (() => boolean) | null = null;
   quests: Quests | null = null;
   coins: (() => number) | null = null;
 
@@ -114,6 +119,7 @@ export class GameMenu implements GameSystem {
       return b;
     };
     this.play = item('play', 'resume', () => engine.setPaused(false));
+    item('people', 'together', () => this.open('together'));
     item('smile', 'menuFigure', () => this.open('figure'));
     item('star', 'menuQuests', () => this.open('quests'));
     item('map', 'map', () => {
@@ -134,6 +140,7 @@ export class GameMenu implements GameSystem {
       },
     });
 
+    this.togetherBody = this.sub('together', 'together', true, () => this.onTogether?.());
     this.figurePage();
     this.questPage();
     this.options = this.settingsPage();
@@ -172,9 +179,23 @@ export class GameMenu implements GameSystem {
         this.held = { x: 0, y: 0, wait: 0 };
         this.runHeld = true;
         this.open('main');
+        if (this.knocking?.()) this.open('together');
         stage.open(engine.liveMenu);
       }),
     );
+  }
+
+  /** Straight to playing together (from the phone). */
+  showTogether(): void {
+    this.engine.setPaused(true);
+    if (!this.root.hidden) this.open('together');
+  }
+
+  /** After a page changed under your hands: stay on a choice that still exists. */
+  refocus(): void {
+    if (this.root.hidden || this.page !== 'together' || this.current?.isConnected) return;
+    const stop = this.togetherBody.querySelector<HTMLElement>('[data-stop]') ?? this.stops()[0];
+    if (stop) this.focus(stop, false);
   }
 
   /** The title screen: the menu over a city that goes about its day. Resolves once there is something to see. */

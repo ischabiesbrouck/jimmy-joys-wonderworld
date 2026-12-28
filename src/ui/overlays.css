@@ -381,167 +381,593 @@
 
 /* ---------- Phone ---------- */
 
+/* The phone itself is a 3D model in the picture of the game. This page lies on its glass: the same
+   distance to the eye, and PhoneStage moves it along with the model. */
 .phone {
   position: fixed;
   inset: 0;
-  display: grid;
-  place-items: center;
-  background: rgba(40, 37, 31, 0.5);
+  overflow: hidden;
+  perspective: 1250px;
   pointer-events: auto;
   z-index: 15;
 }
 
-.phone__device {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  width: min(370px, 94vw);
-  height: min(680px, 94vh);
-  padding: 8px 10px;
-  border-radius: 34px;
-  background: #211f1b;
-}
-
-.phone__status {
-  padding: 2px 0 6px;
-  color: #fff;
-  font-size: 15px;
-  font-weight: 700;
-  text-align: center;
+.phone__face {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 32px;
+  overflow: hidden;
+  backface-visibility: hidden;
 }
 
 .phone__screen {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  border-radius: 24px;
-  background: var(--paper);
-  overflow: auto;
+  height: 100%;
 }
 
-.phone__home {
-  justify-self: center;
-  width: 140px;
-  height: 22px;
-  margin-top: 2px;
+/* The line at the bottom: back to the home screen, or put the phone away. */
+.phone__bar {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 160px;
+  height: 26px;
+  padding: 0;
   border: 0;
   background: none;
+  transform: translateX(-50%);
   cursor: pointer;
 }
 
-.phone__home::before {
+.phone__bar::before {
   content: '';
   display: block;
+  width: 112px;
   height: 5px;
+  margin: 8px auto 0;
   border-radius: 3px;
-  background: #a29c90;
+  background: var(--ui-fg);
 }
 
-.phone__title {
-  font-size: 22px;
-  font-weight: 700;
+.phone__screen--call + .phone__bar::before {
+  background: var(--night-muted);
 }
 
-.phone__contacts {
+/* Home. */
+.phone__photo {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.phone__sheet {
+  flex: none;
   display: grid;
+  gap: 16px;
+  padding: 14px 16px 34px;
+  border-radius: 24px 24px 0 0;
+  background: var(--paper);
 }
 
-.phone__contact {
-  display: grid;
-  grid-template-columns: 40px 1fr auto;
+.phone__now {
+  display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 64px;
-  padding: 8px 4px;
+  justify-content: space-between;
+}
+
+.phone__now > div {
+  display: grid;
+  gap: 2px;
+}
+
+.phone__now strong {
+  font-size: 42px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.phone__now strong + span {
+  color: var(--ui-muted);
+  font-size: 15px;
+}
+
+.phone__fact {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  font-size: 16px;
+}
+
+.phone .icon[class] {
+  flex: none;
+}
+
+.phone__apps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px 4px;
+}
+
+.phone__app {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 0;
   border: 0;
-  border-bottom: 1px solid var(--line);
   background: none;
-  text-align: left;
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
 }
 
-.phone__contact:last-child {
-  border-bottom: 0;
-}
-
-.phone__contact:hover {
-  background: var(--paper-2);
-}
-
-.phone__avatar {
-  font-size: 28px;
-  text-align: center;
-}
-
-.phone__who {
-  display: grid;
-}
-
-.phone__who b {
-  font-size: 17px;
-}
-
-.phone__who small {
-  font-size: 14px;
-  color: var(--ui-muted);
-}
-
-.phone__dial {
+.phone__app i {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--ui-good);
+  width: 62px;
+  height: 62px;
+  border-radius: 18px;
   color: #fff;
 }
 
-.phone__dial .icon {
-  width: 20px;
-  height: 20px;
+.phone__app .icon {
+  width: 31px;
+  height: 31px;
 }
 
-.phone__calling {
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 10px;
-  flex: 1;
+.phone__app:hover:not(:disabled) i {
+  outline: 3px solid var(--ui-fg);
+  outline-offset: 2px;
+}
+
+.phone__app:active:not(:disabled) i {
+  transform: scale(0.95);
+}
+
+.phone__app:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* What an app has to tell. */
+.phone__app em {
+  position: absolute;
+  top: -7px;
+  right: -9px;
+  min-width: 24px;
+  padding: 2px 7px;
+  border: 2px solid var(--paper);
+  border-radius: 13px;
+  background: var(--ui-fg);
+  color: #fff;
+  font-size: 12px;
+  font-style: normal;
+  line-height: 1.3;
   text-align: center;
 }
 
-.phone__calling b {
+.phone__dock {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.phone__call {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--ui-good);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#ui .phone__call {
+  color: #fff;
+}
+
+.phone__call.is-urgent {
+  background: var(--ui-low);
+}
+
+.phone__call:hover {
+  filter: brightness(0.9);
+}
+
+.phone__call .icon {
+  width: 19px;
+  height: 19px;
+}
+
+/* An app: its name with the way back, and the page. */
+.phone__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px 10px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.phone__head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 22px;
+}
+
+.phone__clock {
+  color: var(--ui-muted);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.phone__back {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.phone__back:hover {
+  background: var(--paper-2);
+}
+
+.phone__body {
+  flex: 1;
+  min-height: 0;
+  padding: 14px 18px 36px;
+  overflow-y: auto;
+  background: var(--paper);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.phone__note {
+  margin: 0 0 8px;
+  color: var(--ui-muted);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.phone__row,
+.phone__job {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+}
+
+.phone__row > span,
+.phone__job > span {
+  flex: 1;
+  display: grid;
+  gap: 4px;
+}
+
+.phone__row b,
+.phone__job b {
+  line-height: 1.25;
+}
+
+.phone__row small,
+.phone__job small {
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.phone__row em,
+.phone__job em {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-style: normal;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.phone__row em .icon,
+.phone__job em .icon,
+.phone__balance .icon,
+.phone__now .phone__fact:last-child .icon {
+  color: var(--ui-amber);
+}
+
+.phone__row em.is-in,
+.phone__row.is-done em .icon {
+  color: var(--ui-good);
+}
+
+.phone__row em.is-out {
+  color: var(--ui-low);
+}
+
+.phone__sticker {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  color: #a29c90;
+  font-size: 26px;
+  font-style: normal;
+}
+
+.phone__row.is-done b {
+  color: var(--ui-muted);
+  font-weight: 400;
+}
+
+.phone__track {
+  display: block;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--paper-2);
+  overflow: hidden;
+}
+
+.phone__track i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--ui-good);
+}
+
+.phone__total {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
   font-size: 24px;
 }
 
-.phone__big {
+.phone__total .phone__track {
+  height: 12px;
+  border-radius: 6px;
+}
+
+.phone__balance {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  background: var(--night);
+  color: var(--paper);
+}
+
+.phone__balance div {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+}
+
+.phone__balance div + div {
+  border-left: 1px solid var(--night-line);
+}
+
+.phone__balance small {
+  color: var(--night-muted);
+  font-size: 14px;
+}
+
+.phone__balance span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.phone__balance .icon {
+  color: var(--yellow);
+}
+
+.phone__job {
+  flex-wrap: wrap;
+}
+
+.phone__job > i {
+  width: 38px;
+  font-size: 30px;
+  font-style: normal;
+  text-align: center;
+}
+
+.phone__job .map-btn {
+  margin-left: 50px;
+}
+
+/* The dealer: the page is open where the car stands on the glass. */
+.phone__hole {
+  flex: 1 1 0;
+  min-height: 90px;
+}
+
+.phone__screen--shop .phone__body {
+  flex: 0 1 auto;
+  display: grid;
+  gap: 14px;
+}
+
+.phone__carname {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 18px;
+  color: var(--ui-muted);
+  font-size: 14px;
+}
+
+.phone__carname b {
+  grid-column: 1 / -1;
+  color: var(--ui-fg);
+  font-size: 22px;
+}
+
+.phone__carname span .phone__track {
+  margin-top: 4px;
+}
+
+.phone__cars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.phone__pick {
+  min-height: 44px;
+  padding: 0 13px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: none;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.phone__pick[aria-pressed='true'] {
+  border-color: var(--ui-fg);
+  background: var(--ui-fg);
+}
+
+#ui .phone__pick[aria-pressed='true'] {
+  color: var(--paper);
+}
+
+.phone__swatches {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  justify-items: center;
+  gap: 10px 0;
+}
+
+.phone__swatch {
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(40, 37, 31, 0.35);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.phone__swatch[aria-pressed='true'] {
+  outline: 3px solid var(--ui-fg);
+  outline-offset: 2px;
+}
+
+.phone__order {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 52px;
+  font-size: 18px;
+}
+
+/* On the phone with somebody. */
+.phone__screen--call {
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 34px 20px 48px;
+  background: var(--night);
+  color: var(--paper);
+  text-align: center;
+}
+
+.phone__calling {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+}
+
+.phone__calling i {
   display: grid;
   place-items: center;
-  width: 112px;
-  height: 112px;
+  width: 132px;
+  height: 132px;
+  margin-bottom: 10px;
   border-radius: 50%;
-  background: var(--paper-2);
-  font-size: 58px;
+  background: var(--night-2);
+  font-size: 68px;
+  font-style: normal;
 }
 
-.phone__ring {
-  font-size: 17px;
-  color: var(--ui-muted);
+.phone__calling b {
+  font-size: 27px;
 }
 
-.phone__msg {
-  font-size: 19px;
+.phone__calling span {
+  color: var(--night-muted);
+  font-size: 18px;
+}
+
+.phone__calling p {
+  margin: 0;
+  font-size: 21px;
   font-weight: 700;
   line-height: 1.35;
+}
+
+.phone__ask {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.phone__services {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+
+.phone__service {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 78px;
+  padding: 0 20px;
+  border: 2px solid var(--night-line);
+  border-radius: 18px;
+  background: var(--night-2);
+  font-size: 21px;
+  cursor: pointer;
+}
+
+.phone__service i {
+  font-size: 40px;
+  font-style: normal;
+}
+
+.phone__service:hover {
+  border-color: var(--paper);
 }
 
 .phone__hangup {
   display: grid;
   place-items: center;
   flex: none;
-  align-self: center;
-  width: 58px;
-  height: 58px;
+  width: 68px;
+  height: 68px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -558,255 +984,76 @@
 }
 
 .phone__hangup .icon {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
 }
 
-.phone__bubble {
-  padding: 10px 13px;
-  border-radius: 14px 14px 14px 4px;
-  background: var(--paper-2);
-  font-size: 16px;
-  line-height: 1.4;
+.phone__screen--call :focus-visible {
+  outline-color: var(--yellow);
 }
 
-/* The bank: what you have, and what came in and went out. */
-.phone__bank {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: #fff;
+/* Low windows (a real phone on its side): no picture, everything scrolls. */
+@media (max-height: 560px) {
+  .phone__photo {
+    display: none;
+  }
+
+  .phone__sheet {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    border-radius: 0;
+  }
+
+  .phone__screen--call {
+    padding-block: 14px 34px;
+    overflow-y: auto;
+  }
+
+  .phone__sheet,
+  .phone__screen--call {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+
+  .phone__calling i {
+    width: 72px;
+    height: 72px;
+    margin: 0;
+    font-size: 38px;
+  }
+
+  .phone__service {
+    min-height: 52px;
+  }
 }
 
-.phone__bank div {
-  display: grid;
-  gap: 2px;
-  padding: 10px 12px;
-}
+@media (max-height: 560px) and (min-width: 660px) {
+  .phone__apps {
+    grid-template-columns: repeat(8, 1fr);
+  }
 
-.phone__bank div + div {
-  border-left: 1px solid var(--line);
-}
+  .phone__services {
+    grid-template-columns: repeat(3, 1fr);
+  }
 
-.phone__bank small {
-  color: var(--ui-muted);
-}
+  .phone__service {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 10px;
+    font-size: 18px;
+  }
 
-.phone__bank b {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 21px;
-  font-variant-numeric: tabular-nums;
-}
+  /* The car on the left, everything about it on the right. */
+  .phone__screen--shop {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / 1fr 1.25fr;
+  }
 
-.phone__bank .icon,
-.phone__quest .icon {
-  color: var(--ui-amber);
-}
-
-.phone__jobs {
-  display: grid;
-  align-content: start;
-}
-
-.phone__job {
-  display: grid;
-  grid-template-columns: 40px 1fr auto;
-  align-items: center;
-  gap: 6px 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.phone__job em {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-style: normal;
-  font-weight: 700;
-}
-
-.phone__job em .icon {
-  color: var(--ui-amber);
-}
-
-.phone__job .map-btn {
-  grid-column: 2 / -1;
-  justify-self: start;
-}
-
-.phone__job .map-btn:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.phone__statement,
-.phone__quests {
-  display: grid;
-  align-content: start;
-  max-height: 330px;
-  overflow-y: auto;
-}
-
-.phone__line,
-.phone__quest {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 8px 2px;
-  border-bottom: 1px solid var(--line);
-  font-size: 15px;
-}
-
-.phone__line span {
-  display: grid;
-}
-
-.phone__line b {
-  font-weight: 400;
-}
-
-.phone__line small {
-  color: var(--ui-muted);
-  font-size: 13px;
-}
-
-.phone__line em,
-.phone__quest em {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-style: normal;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.phone__line em.is-in,
-.phone__quest.is-done .icon {
-  color: var(--ui-good);
-}
-
-.phone__line em.is-out {
-  color: var(--ui-low);
-}
-
-.phone__sticker {
-  width: 30px;
-  font-size: 24px;
-  text-align: center;
-}
-
-.phone__quest:not(.is-done) .phone__sticker {
-  filter: grayscale(1);
-  opacity: 0.6;
-}
-
-.phone__qtext {
-  flex: 1;
-  display: grid;
-  gap: 5px;
-}
-
-.phone__qtext b {
-  font-weight: 400;
-}
-
-.phone__qbar {
-  display: block;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--paper-2);
-  overflow: hidden;
-}
-
-.phone__qbar i {
-  display: block;
-  height: 100%;
-  background: var(--ui-good);
-}
-
-/* The car dealer. */
-.phone__cars {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-.phone__carbtn {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  padding: 8px 4px;
-  border: 2px solid var(--line);
-  border-radius: 12px;
-  background: #fff;
-  cursor: pointer;
-}
-
-.phone__carbtn span {
-  font-size: 30px;
-}
-
-.phone__carbtn small {
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.phone__carbtn.is-selected {
-  border-color: var(--ui-fg);
-}
-
-.phone__preview {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.phone__car {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  background: var(--paint);
-  font-size: 34px;
-}
-
-.phone__swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.phone__swatch {
-  width: 40px;
-  height: 40px;
-  border: 1px solid rgba(40, 37, 31, 0.35);
-  border-radius: 50%;
-  cursor: pointer;
-}
-
-.phone__swatch.is-selected {
-  outline: 3px solid var(--ui-fg);
-  outline-offset: 2px;
-}
-
-.phone__row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: auto;
-}
-
-.phone__order {
-  flex: 1;
+  .phone__screen--shop .phone__head {
+    grid-column: 1 / -1;
+  }
 }
 
 /* ---------- Backpack ---------- */
@@ -1497,7 +1744,7 @@
   color: var(--ui-muted);
 }
 
-/* The card after a choice (yin-yang): ☀️ one side, 🌙 the other side, ☯️ together. */
+/* The card after a choice: justice, mercy, and the two together. */
 .insight {
   position: fixed;
   top: calc(var(--safe-top) + 66px);
@@ -1505,6 +1752,8 @@
   width: min(380px, calc(100vw - 32px));
   max-height: calc(100vh - 200px);
   overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
   padding: 14px 16px;
   border-radius: 18px;
   background: var(--paper);

@@ -30,8 +30,10 @@ export class Lightsaber {
   private readonly spinQ = new THREE.Quaternion();
   private readonly xAxis = new THREE.Vector3(1, 0, 0);
 
-  constructor(hand: THREE.Object3D) {
+  /** `lit`: also light up the surroundings (only your own does: every extra light slows the whole picture down). */
+  constructor(hand: THREE.Object3D, lit = true) {
     this.hand = hand;
+    this.light.visible = lit;
     const metal = new THREE.MeshStandardMaterial({ color: 0xc8ccd2, roughness: 0.25, metalness: 0.9 });
     const grip = new THREE.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.6, metalness: 0.3 });
     const button = new THREE.MeshStandardMaterial({ color: 0xd8322a, roughness: 0.4, emissive: 0xd8322a, emissiveIntensity: 0.4 });

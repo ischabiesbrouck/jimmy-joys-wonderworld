@@ -56,6 +56,9 @@ export class Graphics {
   /** When true the governor no longer changes quality (the player chose one). */
   manual = false;
 
+  /** Drawn over the finished picture (the phone). */
+  overlay: (() => void) | null = null;
+
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene: THREE.Scene;
   private readonly camera: THREE.PerspectiveCamera;
@@ -191,6 +194,7 @@ export class Graphics {
     this.renderer.info.reset();
     if (this.composer) this.composer.render();
     else this.renderer.render(this.scene, this.camera);
+    this.overlay?.();
   }
 
   dispose(): void {

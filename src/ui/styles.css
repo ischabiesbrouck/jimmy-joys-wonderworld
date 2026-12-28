@@ -585,6 +585,11 @@ kbd {
   pointer-events: none;
 }
 
+/* Below the other notices, so they never cover each other. */
+.toast--together {
+  top: calc(var(--info-top) + 118px);
+}
+
 .toast.is-visible {
   opacity: 1;
 }
@@ -753,7 +758,8 @@ kbd {
 }
 
 /* Nothing else on the screen while the menu is open. */
-#ui.is-menu > :not(.menu) {
+#ui.is-menu > :not(.menu),
+#ui.is-phone > :not(.phone, .cpanel, .toast) {
   visibility: hidden;
 }
 
@@ -1131,6 +1137,127 @@ kbd {
   color: var(--night);
 }
 
+/* Playing together. */
+.together {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding-bottom: 8px;
+}
+
+.together p {
+  margin: 0;
+  max-width: 34em;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.together .together__small {
+  color: var(--night-muted);
+  font-size: 15px;
+}
+
+.together .together__note {
+  width: 100%;
+  padding: 10px 14px;
+  border-left: 5px solid var(--yellow);
+  background: var(--night-2);
+}
+
+.together .menu__group {
+  margin: 14px 0 0;
+}
+
+.together__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 2px solid var(--night-line);
+  border-radius: 12px;
+  background: none;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.together__button.is-main {
+  border-color: var(--paper);
+  background: var(--paper);
+}
+
+#ui .together__button.is-main {
+  color: var(--night);
+}
+
+.together__button.is-current {
+  border-color: var(--yellow);
+  background: var(--yellow);
+}
+
+#ui .together__button.is-current {
+  color: var(--night);
+}
+
+.together__button.is-small {
+  padding: 0 13px;
+}
+
+#ui .together__button:disabled {
+  border-color: var(--night-line);
+  background: none;
+  color: var(--night-muted);
+  cursor: default;
+}
+
+.together__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  width: 100%;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--night-line);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.together__row span {
+  flex: 1 1 100%;
+}
+
+.together__code {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.together__input {
+  width: 7.5em;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 2px solid var(--night-line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ui-fg);
+  font: 800 22px var(--font);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.together__input.is-current {
+  border-color: var(--yellow);
+}
+
+.together .together__big {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  user-select: text;
+}
+
 /* Settings: a switch, or a bar with steps. The lit-up row is a shade lighter with a yellow edge. */
 .settings__row {
   display: flex;
@@ -1281,7 +1408,7 @@ kbd {
   }
 
   .menu__item {
-    min-height: min(46px, 11.4vh);
+    min-height: min(42px, 10vh);
     font-size: 19px;
   }
 

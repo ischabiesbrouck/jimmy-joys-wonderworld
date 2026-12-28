@@ -203,7 +203,7 @@ export class MiniMap implements GameSystem {
     };
 
     const goals = this.goals();
-    const order = { ask: 0, help: 1, task: 2 };
+    const order = { ask: 0, help: 1, friend: 2, task: 3 };
     goals.sort((a, b) => order[a.kind] - order[b.kind]);
     const hasTask = goals.some((g) => g.kind === 'task');
     let nearestAsk: MapGoal | null = null;
@@ -217,7 +217,7 @@ export class MiniMap implements GameSystem {
         drawGoalPin(ctx, gx, gy, g, g.kind === 'ask' ? 10 : 12, this.time);
         continue;
       }
-      if (g.kind === 'task' || (g.kind === 'help' && d < HELP_RANGE)) rim.push({ g, d });
+      if (g.kind === 'task' || g.kind === 'friend' || (g.kind === 'help' && d < HELP_RANGE)) rim.push({ g, d });
       else if (g.kind === 'ask' && !hasTask && d < nearestAskD) {
         nearestAsk = g;
         nearestAskD = d;

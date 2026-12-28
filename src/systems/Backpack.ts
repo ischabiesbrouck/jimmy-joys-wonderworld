@@ -98,6 +98,11 @@ export class Backpack implements GameSystem {
     this.updateBalls(dt);
   }
 
+  /** What's in your hand. */
+  get holding(): ItemId | null {
+    return this.held;
+  }
+
   /** Where thrown balls are right now (your dog fetches them). */
   thrownBalls(): THREE.Vector3[] {
     return this.balls.map((b) => b.mesh.position);

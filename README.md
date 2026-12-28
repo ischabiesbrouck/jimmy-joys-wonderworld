@@ -2,7 +2,7 @@
 
 **[Play it in your browser](https://ischabiesbrouck.github.io/jimmy-joys-wonderworld/)** (a laptop or desktop with a keyboard works best; the first load is a few dozen MB).
 
-A gentle 3D open-world exploration game for children aged 6–12. There is no violence and no crime, nothing can hurt you, and it runs fully offline (saves stay in the browser).
+A gentle 3D open-world exploration game for children aged 6–12. There is no violence and no crime, nothing can hurt you, and it runs fully offline (saves stay in the browser). Only [playing together](#playing-together) uses the internet, and only after you choose it.
 
 Built with Vite, TypeScript (strict), Three.js and Rapier. Every model is procedural. The ground and the walls use seven photo-scanned texture packs (CC0, from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com)) and the explorer moves with CC0 motion capture; all of it ships with the game, so nothing is ever downloaded while playing.
 
@@ -29,7 +29,7 @@ Then open http://localhost:5173. If PowerShell says *"running scripts is disable
 | Jump, double jump (flip), glider | Space (1×, 2×, 3× in the air) | A | Jump button |
 | Jetpack on/off (then hold jump in the air to fly) | J | X | 🚀 button |
 | Use: get in/out, go inside, sit, ride | E | Y | Use button |
-| Phone (call the car dealer, your car, a taxi) | F | — | 📱 button |
+| Phone (quests, work, map, bank, cars, taxi, 112) | F | — | 📱 button |
 | Wave (people wave back; by a street it calls a taxi) | Q | D-pad ◀ | 👋 button |
 | Dance (people nearby join in; again to stop) | B | — | 💃 button |
 | Dodge roll | R | D-pad ▼ | — |
@@ -49,6 +49,21 @@ Then open http://localhost:5173. If PowerShell says *"running scripts is disable
 | Pause | Esc / P / pause button | Start | Pause button |
 | Toggle help | H | Back / View | — |
 
+## Playing together
+
+Up to eight people can walk round in the same city, each on their own computer. Choose **Play together** in the menu (or **Together** on your phone):
+
+- **On the same wifi:** both press **Search**. The games recognise that they share an internet address and find each other. The first one opens the game, the next one asks to join, and the first one says yes or no.
+- **Somewhere else:** type the five-character code that is on the other screen.
+
+You see each other walk, wave, dance, drive, glide and sled, in your own clothes and with whatever you hold, and you share the time of day and the weather. Friends are on both maps, and "Go there" takes you to them. Townspeople, traffic, coins and quests stay your own, and you can't ride in someone else's car.
+
+What to know as a parent:
+
+- There is no chat and nobody can type a name: players get an animal name from a list. Nobody comes in without a yes from the one who opened the game.
+- The computers connect to each other directly (WebRTC), so they can see each other's internet address. There is no server of our own. To find each other they use the free public [PeerJS](https://peerjs.com) server and address lookup by Google and Cloudflare (STUN); those see your internet address too, but no game data goes through them.
+- On strict school or company networks the direct connection may be blocked. There is no relay server for that.
+
 ## What there is to do
 
 - **Play as Jimmy or Joy.** Choose in the menu, and swap whenever you like. In the **wardrobe** each has their own clothes plus sport, rain, winter, Sunday and summer outfits, and the work clothes you earn with a job.
@@ -61,7 +76,7 @@ Then open http://localhost:5173. If PowerShell says *"running scripts is disable
   - **Jetpack** (J): hold jump in the air to fly up, let go to drift down gently, hold Shift to fly faster. The fuel gauge empties while it fires and refills on the ground. It doesn't fire indoors.
   - Swim. Running tires you out; walk, sit on a **bench** (E) or eat a snack from your backpack to get your energy back.
 - **Drive and ride:** cars, bikes, boats, a helicopter and a plane are parked around the island (E).
-  - **Your own car:** take out your phone (F) and call the car dealer. Pick a car (family car, city car, sports car, jeep or van) and a color, and a few seconds later it floats down beside you under a bunch of balloons. The game remembers your car: call "My car" to bring it back anywhere. No calls while driving!
+  - **Your own car:** take out your phone (F) and open **Cars**. The cars stand on the screen in 3D: pick one (family car, city car, sports car, jeep or van) and a color, and a few seconds later it floats down beside you under a bunch of balloons. The game remembers your car: tap **My car** to bring it back anywhere. No calls while driving!
   - **Police, fire brigade and ambulance:** now and then something happens near you in town: a cat stuck in a tree, a rubbish bin on fire, someone who fell off their bike, a lost child, a car that broke down. Call **112** on your phone (or a bystander will after a while) and the right service comes with lights and siren. The crew sorts it out: the ladder goes up for the cat, the hose puts the fire out, paramedics patch people up, an officer walks the child back to their parent. Nobody is ever really hurt. If you tumble after bumping into a car, an ambulance comes to check on you; call when all is quiet and a crew drops by to say hello.
   - **Car damage and garages:** bump into things too hard and your car gets dented (the 🔧 bar shows its condition). A badly damaged car smokes and wobbles, and a wrecked one won't drive. Drive into a bay at a **garage** (one in every town) and stop: the mechanics fix it. Or step out and call **Garage** on your phone: an orange roadside van comes to you.
   - **Thieves (cartoon style):** sometimes a thief grabs a handbag or runs out of a shop with a sack. **Bump into them** to stop them, or call the police. The officer makes them give everything back, and the thief rides off in the patrol car. No weapons, nobody hurt.
@@ -90,7 +105,7 @@ Then open http://localhost:5173. If PowerShell says *"running scripts is disable
   - **Tricks:** in the air, Z: a somersault, with ← → a pirouette, ↓ a backflip, ↑ a superhero dive. Tricks and big swings in a row multiply (×2, ×3…); landing banks the points. Every 500 points pays 5 coins.
   - **Help:** aim at a thief on the run and press X to web them to a stop; lower a cat out of its tree to its child; smother a bin fire in web. Now and then a balloon floats away from a child or a kitten gets stuck on a roof (look for the golden glow): fetch it and bring it back.
   - **People react:** they look up as you swing by, gasp "Ooooh!", clap, wave and take photos.
-- **Quest book** (📒 in the phone): 40 quests with a sticker and coins for each (including one for every way of helping a neighbour): visit 3 or all 7 towns, ride the roller coaster and all six rides, adopt a pet, decorate your room, borrow a library book, give a present, have a dance party, stop a thief, call 112 for someone, travel through a portal, fly, get a car, save 100 coins, try first person. Two are little adventures:
+- **Quests** (on your phone): 40 quests with a sticker and coins for each (including one for every way of helping a neighbour): visit 3 or all 7 towns, ride the roller coaster and all six rides, adopt a pet, decorate your room, borrow a library book, give a present, have a dance party, stop a thief, call 112 for someone, travel through a portal, fly, get a car, save 100 coins, try first person. Two are little adventures:
   - **The lost teddy:** now and then a crying child stands in a park near you. A golden glow shows where their teddy lies; walk over it to pick it up and bring it back (E).
   - **Golden eggs:** five are hidden round the fun park.
 - **Neighbours who need you** (❗ above their head, E to talk): twelve residents with their own home, daily routine and life story (Oma Truus, Opa Henk, Mevrouw Yilmaz, Lisa, Zuster Maria …). They're out and about in the day, at home in the evening, and throw a street party when the neighbourhood is doing well. Fourteen kinds of help:
@@ -100,7 +115,7 @@ Then open http://localhost:5173. If PowerShell says *"running scripts is disable
 - **😊 Feeling good and 🏘️ the neighbourhood** (two bars top right): helping makes you feel good (your explorer smiles more) and the neighbourhood stronger (people greet you more). Walking past someone in trouble without calling 112 makes both drop a little.
 - **Thieves are people too:** when you stop a thief you know, you choose: call the police, forgive (they give it back and say sorry, and the owner forgives too), or let them make it right. Ask "why do you do this?" to hear their story. Every thief remembers what you chose; forgive or help them enough and they change, stop stealing and start helping. At 7, 77 and 100 times forgiven, there's a word about it. If a thief gets away, the owner is sad: comfort her, tell her why it happened, and she can forgive.
 - **When it happens to you:** now and then a pickpocket takes a few coins from your pocket and runs. Catch up and you choose, as with any thief (you always get your coins back). If they get away, you choose too: report it (the police find them and bring your coins back), forgive (later they come back, give it back and say sorry), or say you're still angry. That's allowed: forgiving is a choice you can still make later.
-- **After each choice** a yin-yang card shows ☀️ one side, 🌙 the other side and ☯️ how they make a whole, with a "✝️ Did you know…" from the Bible or Church history (always with its source) and how the same value shows up in another tradition.
+- **After each choice** a card shows ⚖️ justice, ❤️ mercy and ✝️ how the two come together, with a "📖 Did you know…" from the Bible or Church history (always with its source) and how the same value shows up in another tradition.
 - **Sharing texts:** Meneer Cohen (Jewish), Mevrouw Yilmaz (Muslim), Mei (Buddhist) and Meneer Jansen (humanist) like to share something from their faith or view. You share a Bible text first, they share theirs on the same theme. No debate, no winner; the pair goes in the 📒 quote book in your backpack.
 - **🏘️ Neighbourhood app** (in the phone): everyone you know and how you helped them, every thief and what you decided, the **Society Lab** (choose what the world believes about people and how it answers theft, run a year and see safety, trust, wellbeing and how many people changed, as a chart and a table; with presets for a Christian, Jewish, Islamic, Buddhist and humanist accent, the rule of law and restorative justice), the perspectives behind them, and a timeline of every "Did you know" you've found.
 - **Your pet:** at the pet shop, ask for a dog or a cat (🪙25) and choose its name. It follows you everywhere, into buildings too, and sits next to you in the car (in the basket on the bike). Press E next to it to stroke it, give it a bone or a snack from your backpack, and throw your ball: the dog brings it back.
@@ -167,7 +182,7 @@ src/
                    AssetRegistry, CameraRig, I18n, Random, MathUtils
   entities/        Player, PlayerActions (stamina, roll, wave, sit), Locomotion, AvatarFactory,
                    AvatarAnimator, ItemModels, Mantle, LedgeProbe, Jetpack, Lightsaber, Sled,
-                   JoyModel, Wardrobe + ClothesModel (outfits), JobModels
+                   JoyModel, Wardrobe + ClothesModel (outfits), JobModels, RemotePlayer (a friend)
     glider/        GliderFlight, GliderRig, GliderModel, ThermalField
     vehicles/      Vehicle, Boat, Aircraft, VehicleManager, VehicleModels, CraftModels,
                    TransitModels (bus, taxi), CabinModels (passenger views), AirlinerModel
@@ -178,12 +193,15 @@ src/
                    FireStation, Hall, Shops, Terminal, Mall, Church + ChurchLight + ChurchTextures)
   systems/         Traffic (+ TrafficRender, TrafficTransit), TransitRide, Pedestrians, Birds,
                    AirTraffic, AirportLife, Atmosphere, Weather, Interiors, Seats, Backpack,
-                   WorldMap, MiniMap, SaberSecret, SaberShow, Jobs, MenuStage (scene behind the menu)
+                   WorldMap, MiniMap, SaberSecret, SaberShow, Jobs, Phone, Multiplayer,
+                   MenuStage (scene behind the menu)
   audio/           AudioEngine (buses, listener, limiter), Synth (tones, noise, loops), Sfx, Voices, Music
   systems/sound/   PlayerSounds, WorldSounds (driven by systems/SoundSystem)
+  net/             playing together: Signal (finding each other), Link (WebRTC, address), Session, protocol (checks)
   effects/         BumpStars, DustPuffs, ThermalSparkles, Bursts (splash, sparkles, hearts), SoftPoints
   render/          Graphics, CloudDome, NightSky, Precipitation, SnowCover, Rainbow, ProceduralTextures,
                    GroundTextures (paving), PlayerMirror (you in the glass), FigurePortraits,
+                   PhoneModel + PhoneStage (the phone in 3D),
                    SurfaceLayers, CharacterShading, Finish (paint, glass, metal, lettering),
                    Foliage (leaves, bark), Parts (building models from finished parts)
   world/           WorldGenerator, ChunkManager, Chunk, ChunkGen, BiomeMap, Terrain, terrain.worker,
@@ -193,7 +211,7 @@ src/
                    Waterfront, Airport, Streets, MeshBuilder, CityMaterials, FacadeAtlas,
                    FacadeShader (glass, rooms, walls, stone), FacadeKit, Skyscrapers, Midrises,
                    Pavement (kerbs, corners, drains), ParkAssets (playground, flowers, hedges)
-  ui/              HUD, GameMenu, Meter, KeyList, LoadingScreen, BackpackPanel, map/ (MapBaker, MapView, MapGoals),
+  ui/              HUD, GameMenu, TogetherPage, PhonePanel, Meter, KeyList, LoadingScreen, BackpackPanel, map/ (MapBaker, MapView, MapGoals),
                    icons, dom, styles.css, overlays.css
   config/          gameplay, world, sites, city, places, items, biomes, palette, i18n/en|nl.json
   dev/             DevTools (dev builds only)

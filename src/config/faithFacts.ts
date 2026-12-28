@@ -1,7 +1,7 @@
 import type { StringKey } from '../core/I18n';
 
 /**
- * Moments in the game that get a "two sides" card afterwards: what you
+ * Moments in the game that get a "justice and mercy" card afterwards: what you
  * chose about a thief (police, forgive, make amends), the owner forgiving
  * after you helped them, walking past someone in trouble, calling 112, and
  * helping someone yourself.
@@ -9,9 +9,8 @@ import type { StringKey } from '../core/I18n';
 export type Situation = 'police' | 'forgive' | 'restore' | 'victimForgives' | 'selfForgive' | 'ignore' | 'called' | 'help';
 
 /**
- * The card after a choice, yin-yang style: ☀️ one side, 🌙 the other side,
- * ☯️ together (how the two make a whole). Not one "right answer", but both
- * sides of every choice.
+ * The card after a choice: ⚖️ justice, ❤️ mercy and ✝️ together (how the two
+ * meet, as in Psalm 85:11). Not one "right answer", but both in every choice.
  */
 export const CONSEQUENCES: Record<Situation, { emoji: string; title: StringKey; justice: StringKey; mercy: StringKey; together: StringKey }> = {
   police: { emoji: '🚓', title: 'csqPolice', justice: 'csqPoliceJustice', mercy: 'csqPoliceMercy', together: 'csqPoliceTogether' },

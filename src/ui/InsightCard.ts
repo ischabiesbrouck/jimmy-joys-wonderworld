@@ -3,9 +3,9 @@ import { el } from './dom';
 export interface Insight {
   emoji: string;
   title: string;
-  /** The yin-yang frame for the three lines below. */
+  /** The thought above the three lines below: God is just and merciful. */
   frame: string;
-  /** Each line: its label (One side, The other side, Together) and text. */
+  /** Each line: its label (Justice, Mercy, Together) and text. */
   justice: [string, string];
   mercy: [string, string];
   together: [string, string];
@@ -15,10 +15,8 @@ export interface Insight {
 }
 
 /**
- * A card at the side of the screen after a choice, yin-yang style: ☀️ one
- * side, 🌙 the other side and ☯️ together (how the two make a whole); then
- * "✝️ Did you know…" and "🤝 Also
- * elsewhere". It doesn't stop the game: it goes away by itself after a
+ * A card at the side of the screen after a choice: ⚖️ justice, ❤️ mercy and
+ * ✝️ together; then "📖 Did you know…" and "🤝 Also elsewhere". It doesn't stop the game: it goes away by itself after a
  * while, or with its button.
  */
 export class InsightCard {
@@ -43,7 +41,7 @@ export class InsightCard {
     el('b', 'insight__title', head).textContent = c.title;
     el('p', 'insight__frame', this.root).textContent = c.frame;
     const sides = el('div', 'insight__sides', this.root);
-    for (const [cls, mark, [label, text]] of [['justice', '☀️', c.justice], ['mercy', '🌙', c.mercy], ['together', '☯️', c.together]] as const) {
+    for (const [cls, mark, [label, text]] of [['justice', '⚖️', c.justice], ['mercy', '❤️', c.mercy], ['together', '✝️', c.together]] as const) {
       const row = el('div', `insight__side insight__side--${cls}`, sides);
       el('span', 'insight__mark', row).textContent = mark;
       const body = el('div', '', row);

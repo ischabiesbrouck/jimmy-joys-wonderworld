@@ -30,6 +30,12 @@ export interface VehicleSpec {
   offroad?: number;
 }
 
+export const VEHICLE_LOOKS = ['sedan', 'hatchback', 'sports', 'jeep', 'van', 'bike', 'boat', 'helicopter', 'plane'] as const;
+export interface VehicleLook {
+  id: (typeof VEHICLE_LOOKS)[number];
+  paint: number;
+}
+
 export interface DriveInput {
   throttle: number;
   steer: number;
@@ -92,6 +98,10 @@ export class Vehicle implements CameraTarget {
   speed = 0;
   steer = 0;
   occupied = false;
+  /** Which model it is and its colour (so a friend's game can draw the same one). */
+  look: VehicleLook | null = null;
+  /** A friend is driving it: it isn't where it was parked. */
+  private lent = false;
   /** Doors: where they're heading (0 shut, 1 open) and how far they are. */
   private doorTarget = 0;
   private doorAmount = 0;
@@ -249,6 +259,32 @@ export class Vehicle implements CameraTarget {
 
   setVisible(visible: boolean): void {
     this.model.root.visible = visible;
+  }
+
+  get isLent(): boolean {
+    return this.lent;
+  }
+
+  /** A friend drives off in it. */
+  lend(): void {
+    this.lent = true;
+    this.speed = 0;
+    this.collider.setEnabled(false);
+    this.setVisible(false);
+  }
+
+  /** The friend got out: from now on it's parked here. */
+  giveBack(ground: THREE.Vector3Like, facing: number): void {
+    this.lent = false;
+    this.collider.setEnabled(true);
+    this.curr.set(ground.x, ground.y + this.spec.half.y + 0.02, ground.z);
+    this.prev.copy(this.curr);
+    this.renderPosition.copy(this.curr);
+    this.facing = this.prevFacing = facing;
+    this.speed = this.steer = this.vy = 0;
+    this.grounded = false;
+    this.body.setTranslation(this.curr, true);
+    this.body.setRotation(this.quat.setFromAxisAngle(this.up, facing), true);
   }
 
   dispose(): void {

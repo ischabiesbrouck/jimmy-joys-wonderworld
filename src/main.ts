@@ -17,6 +17,7 @@ import { Seats } from './systems/Seats';
 import { TransitRide } from './systems/TransitRide';
 import { Jobs } from './systems/Jobs';
 import { MenuStage } from './systems/MenuStage';
+import { Multiplayer } from './systems/Multiplayer';
 import { MiniMap } from './systems/MiniMap';
 import { WorldMap } from './systems/WorldMap';
 import { LoadingScreen } from './ui/LoadingScreen';
@@ -48,6 +49,7 @@ import { registerGliderAssets } from './entities/glider/GliderModel';
 import { VehicleManager } from './entities/vehicles/VehicleManager';
 import { HUD } from './ui/HUD';
 import { GameMenu } from './ui/GameMenu';
+import { TogetherPage } from './ui/TogetherPage';
 import { el } from './ui/dom';
 import { icon } from './ui/icons';
 import { PlayerMirror } from './render/PlayerMirror';
@@ -214,6 +216,10 @@ async function bootstrap(): Promise<void> {
   miniMap.addSource(() => quests.goals());
   miniMap.addSource(() => webHero.goals());
   miniMap.addSource(() => emergencies.goals());
+  // Friends: on the same wifi they find each other by themselves.
+  const multiplayer = new Multiplayer(engine, world, player, { vehicles, interiors, atmosphere, backpack, cameraRig, loading: loadingScreen });
+  miniMap.addSource(() => multiplayer.goals());
+  engine.addSystem(multiplayer);
   worldMap.goals = () => miniMap.goals();
   engine.addSystem(miniMap);
   const hud = new HUD(engine);
@@ -224,6 +230,10 @@ async function bootstrap(): Promise<void> {
   // The menu moves the camera to the front of you, so it comes after everything that moves.
   const menu = new GameMenu(engine, player, new MenuStage(engine, player, world));
   menu.quests = quests;
+  new TogetherPage(menu, engine, multiplayer);
+  phone.openMap = () => worldMap.open();
+  phone.openTogether = () => menu.showTogether();
+  phone.friendWaiting = () => multiplayer.session.waiting.length > 0;
   menu.coins = () => money.wallet;
   engine.addSystem(menu);
   // Your reflection in the windows, once the camera is where it will be.
@@ -249,6 +259,7 @@ async function bootstrap(): Promise<void> {
   engine.save.register('decor', homeDecor.saveProvider());
   engine.save.register('quests', quests.saveProvider());
   engine.save.register('jobs', jobs.saveProvider());
+  engine.save.register('together', multiplayer.saveProvider());
   engine.save.register('hero', webHero.saveProvider());
   engine.save.register('community', community.saveProvider());
   engine.save.register('churches', churches.saveProvider());

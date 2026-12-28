@@ -86,8 +86,8 @@ export class WorldMap implements GameSystem {
 
     const legend = el('div', 'world-map__legend', this.root);
     const dot = (kind: keyof typeof GOAL_COLORS): string => `<span><i style="background:${GOAL_COLORS[kind].fill};box-shadow:inset 0 0 0 2px ${GOAL_COLORS[kind].ring}"></i></span>`;
-    legend.innerHTML = `<span><i style="background:#ffd23f"></i></span><span><i style="background:#f2701d"></i></span><span><i style="background:#8a94a6"></i></span>${dot('task')}${dot('help')}${dot('ask')}`;
-    const labels = [t('youAreHere'), t('visited'), t('notVisited'), t('mapGoalTask'), t('mapGoalHelp'), t('mapGoalAsk')];
+    legend.innerHTML = `<span><i style="background:#ffd23f"></i></span><span><i style="background:#f2701d"></i></span><span><i style="background:#8a94a6"></i></span>${dot('task')}${dot('help')}${dot('ask')}${dot('friend')}`;
+    const labels = [t('youAreHere'), t('visited'), t('notVisited'), t('mapGoalTask'), t('mapGoalHelp'), t('mapGoalAsk'), t('mapGoalFriend')];
     legend.querySelectorAll('span').forEach((s, i) => s.append(labels[i] ?? ''));
     this.refreshMarkers();
   }

@@ -57,6 +57,8 @@ export class Weather {
   cover = 0;
   /** Rainbow strength 0..1 (fades out after a while). */
   rainbow = 0;
+  /** Someone else decides when it changes (you're playing in their game). */
+  led = false;
   private timer: number;
   private readonly rng: Random;
 
@@ -91,7 +93,7 @@ export class Weather {
 
   update(dt: number): void {
     this.timer -= dt;
-    if (this.timer <= 0) this.set(this.pick());
+    if (this.timer <= 0 && !this.led) this.set(this.pick());
     const target = PRESETS[this.kind];
     const k = Math.min(1, dt / TRANSITION) * 2.5;
     for (const key of Object.keys(target) as Array<keyof WeatherState>) {

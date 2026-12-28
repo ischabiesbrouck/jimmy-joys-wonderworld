@@ -2,39 +2,71 @@ import { CAR_MODELS, type CarModelId, DEALER_COLORS } from '../config/dealer';
 import type { JobId } from '../config/jobs';
 import type { I18n, StringKey } from '../core/I18n';
 import { el, iconButton } from './dom';
-import { icon } from './icons';
+import { icon, type IconName } from './icons';
 
-export type Contact = 'dealer' | 'myCar' | 'taxi' | 'emergency' | 'garage' | 'bank' | 'quests' | 'community' | 'jobs';
+/** Everything you can tap on the home screen: apps, and people you can call. */
+export type Contact = 'dealer' | 'myCar' | 'taxi' | 'emergency' | 'garage' | 'bank' | 'quests' | 'community' | 'jobs' | 'map' | 'together';
 export type Service = 'police' | 'fire' | 'ambulance' | 'mechanic';
 
 export interface PhoneCallbacks {
-  /** Tapped a contact on the home screen. */
+  /** Tapped something on the home screen. */
   call(contact: Contact): void;
   /** 112: which service is needed. */
   emergency(service: Service): void;
   /** Chose a car and a color at the dealer. */
   order(model: CarModelId, color: number): void;
+  /** Looking at this car: stand it on the glass, where `hole` leaves the page open (null: nothing there). */
+  look(car: { model: CarModelId; color: number } | null, hole: HTMLElement | null): void;
   /** Took a job (null: stop working). */
   job(id: JobId | null): void;
+  /** Back to the home screen. */
+  home(): void;
   close(): void;
+}
+
+export interface HomeInfo {
+  day: number;
+  weather: { icon: IconName; text: StringKey };
+  coins: number;
+  /** The car you own, by name. */
+  car: string | null;
+  /** What the apps have to tell. */
+  quests: string | null;
+  working: boolean;
+  friendWaiting: boolean;
 }
 
 const hex = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
 
+/** Each app has its own colour, so you find it back without reading. */
+const APPS: ReadonlyArray<{ id: Contact; icon: IconName; name: StringKey; color: string }> = [
+  { id: 'quests', icon: 'star', name: 'phoneQuests', color: '#a8701a' },
+  { id: 'jobs', icon: 'briefcase', name: 'phoneJobs', color: '#6d4a33' },
+  { id: 'community', icon: 'home', name: 'phoneCommunity', color: '#3c7a4b' },
+  { id: 'together', icon: 'people', name: 'phoneTogether', color: '#6f4f93' },
+  { id: 'map', icon: 'map', name: 'map', color: '#1f6f78' },
+  { id: 'bank', icon: 'coin', name: 'contactBank', color: '#23506b' },
+  { id: 'dealer', icon: 'car', name: 'phoneCars', color: '#b5431f' },
+  { id: 'myCar', icon: 'lock', name: 'contactMyCar', color: '#4d5a60' },
+];
+
 /**
- * The explorer's phone: a home screen with contacts (the car dealer, your
- * own car once you have one, a taxi), a "calling…" screen, and the dealer's
- * catalog where you pick a car and its color. Purely the screen; the phone
- * system decides what happens.
+ * What's on the screen of your phone. The page lies on the glass of the 3D
+ * phone (see PhoneStage), which shines through where a page is left open:
+ * your picture on the home screen, the car at the dealer's. This is purely
+ * the screen; the phone system decides what happens.
  */
 export class PhonePanel {
   readonly root: HTMLDivElement;
+  /** The page on the glass: placed by the stage. */
+  readonly face: HTMLDivElement;
   private readonly screen: HTMLDivElement;
-  private readonly clock: HTMLSpanElement;
+  private readonly bar: HTMLButtonElement;
   private readonly i18n: I18n;
   private readonly cb: PhoneCallbacks;
   private model: CarModelId = 'sedan';
   private color: number = DEALER_COLORS[0] ?? 0xd8322a;
+  private atHome = true;
 
   constructor(parent: HTMLElement, i18n: I18n, cb: PhoneCallbacks) {
     this.i18n = i18n;
@@ -43,16 +75,16 @@ export class PhonePanel {
     this.root.hidden = true;
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-modal', 'true');
+    this.root.setAttribute('aria-label', i18n.t('phone'));
     this.root.addEventListener('click', (e) => {
       if (e.target === this.root) cb.close();
     });
-    const device = el('div', 'phone__device', this.root);
-    const bar = el('div', 'phone__status', device);
-    this.clock = el('span', '', bar);
-    this.screen = el('div', 'phone__screen', device);
-    const home = el('button', 'phone__home', device);
-    home.setAttribute('aria-label', i18n.t('mapClose'));
-    home.addEventListener('click', () => cb.close());
+    this.root.addEventListener('keydown', (e) => this.arrows(e));
+    this.face = el('div', 'phone__face', this.root);
+    this.screen = el('div', 'phone__screen', this.face);
+    this.bar = el('button', 'phone__bar', this.face);
+    this.bar.type = 'button';
+    this.bar.addEventListener('click', () => (this.atHome ? cb.close() : cb.home()));
   }
 
   get open(): boolean {
@@ -67,55 +99,104 @@ export class PhonePanel {
     return this.i18n.t(key);
   }
 
-  /** The red button that ends the call (or closes the app). */
-  private hangUp(parent: HTMLElement, label: StringKey): void {
-    iconButton('phone__hangup', label === 'phoneHangUp' ? 'hangUp' : 'close', this.t(label), false, parent).addEventListener('click', () => this.cb.close());
-  }
+  // ---- building blocks -----------------------------------------------------------------------
 
-  private frame(clock: string): void {
+  private frame(kind: string, atHome = false): void {
+    this.cb.look(null, null);
     this.root.hidden = false;
-    this.clock.textContent = clock;
+    this.atHome = atHome;
+    this.bar.setAttribute('aria-label', this.t(atHome ? 'mapClose' : 'phoneHome'));
+    this.screen.className = `phone__screen phone__screen--${kind}`;
     this.screen.replaceChildren();
   }
 
-  /** Home screen: one big button per contact. */
-  showHome(clock: string, ownsCar: string | null, quests?: string, community?: string, jobs?: string): void {
-    this.frame(clock);
-    el('div', 'phone__title', this.screen).textContent = this.t('phoneContacts');
-    const list = el('div', 'phone__contacts', this.screen);
-    const contact = (id: Contact, emoji: string, name: string, sub: string): void => {
-      const b = el('button', 'phone__contact', list);
-      b.innerHTML = `<span class="phone__avatar">${emoji}</span><span class="phone__who"><b></b><small></small></span><span class="phone__dial">${icon('call')}</span>`;
-      (b.querySelector('b') as HTMLElement).textContent = name;
-      (b.querySelector('small') as HTMLElement).textContent = sub;
+  /** An app: its name with a way back, and room for its page. */
+  private app(clock: string, title: StringKey, kind = 'app'): HTMLElement {
+    this.frame(kind);
+    const head = el('div', 'phone__head', this.screen);
+    const back = iconButton('phone__back', 'back', this.t('phoneHome'), false, head);
+    back.addEventListener('click', () => this.cb.home());
+    el('h2', '', head).textContent = this.t(title);
+    el('span', 'phone__clock', head).textContent = clock;
+    const body = kind === 'app' ? el('div', 'phone__body', this.screen) : this.screen;
+    this.focus(back);
+    return body;
+  }
+
+  private focus(b: HTMLElement | null): void {
+    b?.focus({ preventScroll: true });
+  }
+
+  /** Arrow keys go from one button to the next. */
+  private arrows(e: KeyboardEvent): void {
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    const all = [...this.face.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
+    const i = all.indexOf(document.activeElement as HTMLButtonElement);
+    all[(i + step + all.length) % all.length]?.focus();
+    e.preventDefault();
+  }
+
+  private coins(amount: number | string): string {
+    return `${icon('coin')}<b>${amount}</b>`;
+  }
+
+  private hangUp(parent: HTMLElement): void {
+    const b = iconButton('phone__hangup', 'hangUp', this.t('phoneHangUp'), false, parent);
+    b.addEventListener('click', () => this.cb.close());
+    this.focus(b);
+  }
+
+  // ---- the pages -----------------------------------------------------------------------------
+
+  /** Home: your picture, the time and the weather, your apps, and who you can call. */
+  showHome(clock: string, info: HomeInfo): void {
+    this.frame('home', true);
+    el('div', 'phone__photo', this.screen);
+    const sheet = el('div', 'phone__sheet', this.screen);
+    const now = el('div', 'phone__now', sheet);
+    now.innerHTML = `<div><strong></strong><span></span></div><div><span class="phone__fact">${icon(info.weather.icon)}<b></b></span><span class="phone__fact">${this.coins(info.coins)}</span></div>`;
+    (now.querySelector('strong') as HTMLElement).textContent = clock;
+    (now.querySelector('strong + span') as HTMLElement).textContent = `${this.t('moneyDay')} ${info.day}`;
+    (now.querySelector('.phone__fact b') as HTMLElement).textContent = this.t(info.weather.text);
+
+    const grid = el('div', 'phone__apps', sheet);
+    for (const app of APPS) {
+      const b = el('button', 'phone__app', grid);
+      b.type = 'button';
+      b.innerHTML = `<i style="background:${app.color}">${icon(app.id === 'myCar' ? 'car' : app.icon)}</i><span></span>`;
+      (b.querySelector('span') as HTMLElement).textContent = this.t(app.name);
+      const news = app.id === 'quests' ? info.quests : app.id === 'jobs' && info.working ? this.t('phoneBusy') : app.id === 'together' && info.friendWaiting ? '1' : null;
+      if (news) el('em', '', b.querySelector('i') as HTMLElement).textContent = news;
+      if (app.id === 'myCar') {
+        b.disabled = info.car === null;
+        if (info.car) b.title = info.car;
+      }
+      b.addEventListener('click', () => this.cb.call(app.id));
+    }
+
+    const dock = el('div', 'phone__dock', sheet);
+    for (const [id, name] of [['emergency', '112'], ['taxi', this.t('contactTaxi')], ['garage', this.t('contactGarage')]] as const) {
+      const b = el('button', `phone__call${id === 'emergency' ? ' is-urgent' : ''}`, dock);
+      b.type = 'button';
+      b.innerHTML = `${icon('call')}<span></span>`;
+      (b.querySelector('span') as HTMLElement).textContent = name;
+      if (id === 'emergency') b.setAttribute('aria-label', this.t('contact112'));
       b.addEventListener('click', () => this.cb.call(id));
-    };
-    if (quests) contact('quests', '📒', this.t('contactQuests'), quests);
-    if (jobs) contact('jobs', '💼', this.t('contactJobs'), jobs);
-    if (community) contact('community', '🏘️', this.t('contactCommunity'), community);
-    contact('emergency', '🆘', this.t('contact112'), this.t('contact112Sub'));
-    contact('dealer', '🧑‍💼', this.t('contactDealer'), this.t('contactDealerSub'));
-    if (ownsCar) contact('myCar', '🔑', this.t('contactMyCar'), ownsCar);
-    contact('taxi', '🚕', this.t('contactTaxi'), this.t('contactTaxiSub'));
-    contact('garage', '🔧', this.t('contactGarage'), this.t('contactGarageSub'));
-    contact('bank', '🏦', this.t('contactBank'), this.t('contactBankSub'));
+    }
+    this.focus(grid.querySelector('button'));
   }
 
   /** The bank app: what's in your wallet and on your account, and the latest ins and outs. */
   showBank(clock: string, wallet: number, bank: number, lines: Array<{ text: string; amount: number; when: string }>): void {
-    this.frame(clock);
-    el('div', 'phone__title', this.screen).textContent = this.t('contactBank');
-    const box = el('div', 'phone__bank', this.screen);
-    box.innerHTML = '<div><small></small><b></b></div><div><small></small><b></b></div>';
-    const [w, b] = [...box.querySelectorAll('div')];
-    (w?.querySelector('small') as HTMLElement).textContent = this.t('moneyWallet');
-    (w?.querySelector('b') as HTMLElement).innerHTML = `${icon('coin')}${wallet}`;
-    (b?.querySelector('small') as HTMLElement).textContent = this.t('moneyBank');
-    (b?.querySelector('b') as HTMLElement).innerHTML = `${icon('coin')}${bank}`;
-    const list = el('div', 'phone__statement', this.screen);
-    if (lines.length === 0) el('div', 'phone__line', list).textContent = this.t('bankNoHistory');
+    const body = this.app(clock, 'contactBank');
+    const box = el('div', 'phone__balance', body);
+    box.innerHTML = `<div><small>${this.t('moneyBank')}</small><span>${this.coins(bank)}</span></div><div><small>${this.t('moneyWallet')}</small><span>${this.coins(wallet)}</span></div>`;
+    el('p', 'phone__note', body).textContent = this.t('bankTip');
+    const list = el('div', 'phone__list', body);
+    if (lines.length === 0) el('p', 'phone__note', list).textContent = this.t('bankNoHistory');
     for (const l of lines) {
-      const row = el('div', 'phone__line', list);
+      const row = el('div', 'phone__row', list);
       row.innerHTML = '<span><b></b><small></small></span><em></em>';
       (row.querySelector('b') as HTMLElement).textContent = l.text;
       (row.querySelector('small') as HTMLElement).textContent = l.when;
@@ -123,84 +204,77 @@ export class PhonePanel {
       em.textContent = `${l.amount > 0 ? '+' : '−'}${Math.abs(l.amount)}`;
       em.className = l.amount > 0 ? 'is-in' : 'is-out';
     }
-    el('div', 'phone__bubble', this.screen).textContent = this.t('bankTip');
-    this.hangUp(this.screen, 'mapClose');
   }
 
-  /** The quest book: every quest with its sticker (grey until done), progress and reward. */
-  showQuests(clock: string, stickers: string, rows: Array<{ sticker: string; title: string; progress: number; goal: number; reward: number; done: boolean }>): void {
-    this.frame(clock);
-    el('div', 'phone__title', this.screen).textContent = this.t('contactQuests');
-    el('div', 'phone__bubble', this.screen).textContent = stickers;
-    const list = el('div', 'phone__quests', this.screen);
-    for (const r of rows) {
-      const row = el('div', `phone__quest${r.done ? ' is-done' : ''}`, list);
-      row.innerHTML = '<span class="phone__sticker"></span><span class="phone__qtext"><b></b><span class="phone__qbar"><i></i></span></span><em></em>';
-      (row.querySelector('.phone__sticker') as HTMLElement).textContent = r.done ? r.sticker : '❔';
+  /** The quest book: how far you are, first what's still to do, then what's done. */
+  showQuests(clock: string, stickers: number, rows: Array<{ sticker: string; title: string; progress: number; goal: number; reward: number; done: boolean }>): void {
+    const body = this.app(clock, 'phoneQuests');
+    const total = el('div', 'phone__total', body);
+    total.innerHTML = `<b>${stickers} / ${rows.length}</b><span class="phone__track"><i style="width:${Math.round((stickers / Math.max(1, rows.length)) * 100)}%"></i></span>`;
+    const list = el('div', 'phone__list', body);
+    for (const r of [...rows].sort((a, b) => Number(a.done) - Number(b.done) || b.progress / b.goal - a.progress / a.goal)) {
+      const row = el('div', `phone__row${r.done ? ' is-done' : ''}`, list);
+      row.innerHTML = `<i class="phone__sticker">${r.done ? '' : icon('star')}</i><span><b></b>${r.goal > 1 && !r.done ? '<span class="phone__track"><i></i></span>' : ''}</span><em></em>`;
+      if (r.done) (row.querySelector('.phone__sticker') as HTMLElement).textContent = r.sticker;
       (row.querySelector('b') as HTMLElement).textContent = r.title;
-      (row.querySelector('i') as HTMLElement).style.width = `${Math.round((r.progress / r.goal) * 100)}%`;
-      (row.querySelector('em') as HTMLElement).innerHTML = r.done ? icon('check') : r.goal > 1 ? `${r.progress}/${r.goal}` : `${icon('coin')}${r.reward}`;
+      const bar = row.querySelector<HTMLElement>('.phone__track i');
+      if (bar) bar.style.width = `${Math.round((r.progress / r.goal) * 100)}%`;
+      (row.querySelector('em') as HTMLElement).innerHTML = r.done ? icon('check') : r.progress > 0 && r.goal > 1 ? `${r.progress}/${r.goal}` : this.coins(r.reward);
     }
-    this.hangUp(this.screen, 'mapClose');
   }
 
   /** Vacancies: what you'd be doing and what it pays; or the job you're on, with a way out. */
   showJobs(clock: string, rows: Array<{ id: JobId; emoji: string; title: string; about: string; pay: number; shifts: number; active: boolean }>): void {
-    this.frame(clock);
-    el('div', 'phone__title', this.screen).textContent = this.t('contactJobs');
+    const body = this.app(clock, 'contactJobs');
     const busy = rows.find((r) => r.active);
-    el('div', 'phone__bubble', this.screen).textContent = this.t(busy ? 'jobsBusy' : 'jobsIntro');
-    const list = el('div', 'phone__jobs', this.screen);
+    el('p', 'phone__note', body).textContent = this.t(busy ? 'jobsBusy' : 'jobsIntro');
+    const list = el('div', 'phone__list', body);
     for (const r of rows) {
       const row = el('div', `phone__job${r.active ? ' is-active' : ''}`, list);
-      row.innerHTML = `<span class="phone__avatar">${r.emoji}</span><span class="phone__who"><b></b><small></small></span><em>${icon('coin')}${r.pay}</em>`;
-      (row.querySelector('b') as HTMLElement).textContent = r.title;
+      row.innerHTML = `<i>${r.emoji}</i><span><b></b><small></small></span><em>${this.coins(r.pay)}</em>`;
+      (row.querySelector('span b') as HTMLElement).textContent = r.title;
       (row.querySelector('small') as HTMLElement).textContent = r.about + (r.shifts > 0 ? ` ${this.t('jobsDone')}: ${r.shifts}×.` : '');
+      if (busy && !r.active) continue;
       const b = el('button', 'map-btn' + (r.active ? '' : ' map-btn--primary'), row);
       b.type = 'button';
       b.textContent = this.t(r.active ? 'jobQuit' : 'jobTake');
-      b.disabled = busy !== undefined && !r.active;
       b.addEventListener('click', () => this.cb.job(r.active ? null : r.id));
     }
-    this.hangUp(this.screen, 'mapClose');
   }
 
   /** Ringing… */
-  showCalling(clock: string, emoji: string, name: string): void {
-    this.frame(clock);
+  showCalling(emoji: string, name: string): void {
+    this.frame('call');
     const c = el('div', 'phone__calling', this.screen);
-    c.innerHTML = `<span class="phone__big">${emoji}</span><b></b><span class="phone__ring">${this.t('phoneCalling')}</span>`;
+    c.innerHTML = `<i>${emoji}</i><b></b><span></span>`;
     (c.querySelector('b') as HTMLElement).textContent = name;
-    this.hangUp(this.screen, 'phoneHangUp');
+    (c.querySelector('span') as HTMLElement).textContent = this.t('phoneCalling');
+    this.hangUp(this.screen);
   }
 
-  /** The dealer picks up: choose a car and a color, then order. */
+  /** The dealer's shop: the car itself on the glass, its colours, and what it can do. */
   showDealer(clock: string): void {
-    this.frame(clock);
-    el('div', 'phone__bubble', this.screen).textContent = this.t('dealerHello');
-    const cars = el('div', 'phone__cars', this.screen);
-    const preview = el('div', 'phone__preview', this.screen);
+    this.app(clock, 'phoneCars', 'shop');
+    const hole = el('div', 'phone__hole', this.screen);
+    const body = el('div', 'phone__body', this.screen);
+    const name = el('div', 'phone__carname', body);
+    const swatches = el('div', 'phone__swatches', body);
+    const cars = el('div', 'phone__cars', body);
+    const order = el('button', 'map-btn map-btn--primary phone__order', body);
+    order.type = 'button';
+    order.addEventListener('click', () => this.cb.order(this.model, this.color));
     const render = (): void => {
-      cars.querySelectorAll('button').forEach((b) => b.classList.toggle('is-selected', b.dataset.id === this.model));
-      swatches.querySelectorAll('button').forEach((b) => b.classList.toggle('is-selected', Number(b.dataset.color) === this.color));
-      const def = CAR_MODELS.find((m) => m.id === this.model);
-      preview.innerHTML = `<span class="phone__car" style="--paint:${hex(this.color)}">${def?.emoji ?? '🚗'}</span><span></span>`;
-      const stars = def ? '⚡'.repeat(Math.round(def.maxSpeed / 8)) + (def.offroad > 0.9 ? ' ⛰️' : '') : '';
-      (preview.querySelector('span:last-child') as HTMLElement).textContent = `${def ? this.t(def.name) : ''} ${stars} · 🪙 ${def?.price ?? 0}`;
+      const def = CAR_MODELS.find((m) => m.id === this.model) ?? CAR_MODELS[0]!;
+      const bar = (label: StringKey, part: number): string => `<span>${this.t(label)}<i class="phone__track"><i style="width:${Math.round(part * 100)}%"></i></i></span>`;
+      name.innerHTML = `<b>${this.t(def.name)}</b>${bar('phoneSpeed', def.maxSpeed / 32)}${bar('phoneOffroad', def.offroad)}`;
+      order.innerHTML = `${this.t('phoneBuy')} ${this.coins(def.price)}`;
+      cars.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === def.id)));
+      swatches.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.color) === this.color)));
+      this.cb.look({ model: def.id, color: this.color }, hole);
     };
-    for (const def of CAR_MODELS) {
-      const b = el('button', 'phone__carbtn', cars);
-      b.dataset.id = def.id;
-      b.innerHTML = `<span>${def.emoji}</span><small></small>`;
-      (b.querySelector('small') as HTMLElement).textContent = `${this.t(def.name)} · 🪙${def.price}`;
-      b.addEventListener('click', () => {
-        this.model = def.id;
-        render();
-      });
-    }
-    const swatches = el('div', 'phone__swatches', this.screen);
     for (const c of DEALER_COLORS) {
       const b = el('button', 'phone__swatch', swatches);
+      b.type = 'button';
       b.dataset.color = String(c);
       b.style.background = hex(c);
       b.setAttribute('aria-label', hex(c));
@@ -209,34 +283,40 @@ export class PhonePanel {
         render();
       });
     }
-    const row = el('div', 'phone__row', this.screen);
-    const order = el('button', 'map-btn map-btn--primary phone__order', row);
-    order.textContent = this.t('dealerOrder');
-    order.addEventListener('click', () => this.cb.order(this.model, this.color));
-    this.hangUp(row, 'phoneHangUp');
+    for (const def of CAR_MODELS) {
+      const b = el('button', 'phone__pick', cars);
+      b.type = 'button';
+      b.dataset.id = def.id;
+      b.textContent = this.t(def.name);
+      b.addEventListener('click', () => {
+        this.model = def.id;
+        render();
+      });
+    }
     render();
   }
 
   /** 112 picks up: which help is needed? Three big buttons. */
-  showEmergency(clock: string): void {
-    this.frame(clock);
-    el('div', 'phone__bubble', this.screen).textContent = this.t('call112Ask');
-    const list = el('div', 'phone__contacts', this.screen);
-    for (const [service, emoji, name, color] of [['police', '🚓', 'servicePolice', '#2f5fd6'], ['fire', '🚒', 'serviceFire', '#d8322a'], ['ambulance', '🚑', 'serviceAmbulance', '#2f8f5b']] as const) {
-      const b = el('button', 'phone__contact phone__service', list);
-      b.style.setProperty('--service', color);
-      b.innerHTML = `<span class="phone__avatar">${emoji}</span><span class="phone__who"><b></b></span><span class="phone__dial">${icon('call')}</span>`;
+  showEmergency(): void {
+    this.frame('call');
+    el('p', 'phone__ask', this.screen).textContent = this.t('call112Ask');
+    const list = el('div', 'phone__services', this.screen);
+    for (const [service, emoji, name] of [['police', '🚓', 'servicePolice'], ['fire', '🚒', 'serviceFire'], ['ambulance', '🚑', 'serviceAmbulance']] as const) {
+      const b = el('button', 'phone__service', list);
+      b.type = 'button';
+      b.innerHTML = `<i>${emoji}</i><b></b>`;
       (b.querySelector('b') as HTMLElement).textContent = this.t(name);
       b.addEventListener('click', () => this.cb.emergency(service));
     }
-    this.hangUp(this.screen, 'phoneHangUp');
+    this.hangUp(this.screen);
+    this.focus(list.querySelector('button'));
   }
 
   /** A short message (thanks for ordering, you can't call while driving…). */
-  showMessage(clock: string, emoji: string, text: string): void {
-    this.frame(clock);
+  showMessage(emoji: string, text: string): void {
+    this.frame('call');
     const c = el('div', 'phone__calling', this.screen);
-    c.innerHTML = `<span class="phone__big">${emoji}</span><span class="phone__msg"></span>`;
-    (c.querySelector('.phone__msg') as HTMLElement).textContent = text;
+    c.innerHTML = `<i>${emoji}</i><p></p>`;
+    (c.querySelector('p') as HTMLElement).textContent = text;
   }
 }

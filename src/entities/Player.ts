@@ -22,6 +22,7 @@ import { Lightsaber } from './Lightsaber';
 import { Locomotion } from './Locomotion';
 import { Mantle } from './Mantle';
 import { ACTIONS, PlayerActions } from './PlayerActions';
+import { handPhone } from '../render/PhoneModel';
 import { Sled } from './Sled';
 import { moveSafely, type Vehicle } from './vehicles/Vehicle';
 
@@ -255,6 +256,35 @@ export class Player implements GameSystem, CameraTarget {
   /** Standing (or walking) on your own two feet, doing nothing special: the menu can show you from the front. */
   get standing(): boolean {
     return this.mode === 'grounded' && this.mesh.visible && !this.busy && !this.vehicle && !this.swing && !this.mantle.active && !this.sled.on;
+  }
+
+  /** What the avatar is doing (for friends you play with). */
+  get showing(): Readonly<AvatarAnimator['shown']> & { dancing: boolean } {
+    return { ...this.animator.shown, dancing: this.animator.dancing };
+  }
+
+  /** Hear about every one-off move: a jump, a wave, a trick. */
+  set onMove(tell: AvatarAnimator['onMove']) {
+    this.animator.onMove = tell;
+  }
+
+  private phone: { figure: FigureId; model: THREE.Group } | null = null;
+
+  /** Your phone is in your hand (whatever else you held stays out of sight meanwhile). */
+  get phoneOut(): boolean {
+    return this.animator.phoning;
+  }
+
+  set phoneOut(out: boolean) {
+    this.animator.phoning = out;
+    if (out && this.phone?.figure !== this.figure) {
+      this.phone?.model.removeFromParent();
+      const model = handPhone(this.figure);
+      (this.mesh.getObjectByName('elbowR') ?? this.mesh).add(model);
+      this.phone = { figure: this.figure, model };
+    }
+    if (this.phone) this.phone.model.visible = out && !this.saber.group.visible;
+    if (out) this.hand.visible = false;
   }
 
   /** Breathe and look about while the rest of the game stands still (behind the menu). */
@@ -831,7 +861,7 @@ export class Player implements GameSystem, CameraTarget {
     this.animator.tired += (tiredTarget - this.animator.tired) * dampFactor(3, dt);
     this.animator.mood += (communityLevels.mood - this.animator.mood) * dampFactor(1, dt);
     // The lightsaber takes the hand: whatever was held waits in the backpack meanwhile.
-    this.hand.visible = !this.saber.group.visible && !this.quiet;
+    this.hand.visible = !this.saber.group.visible && !this.quiet && !this.phoneOut;
     this.animator.holding = (this.hand.children.length > 0 && this.hand.visible) || this.saber.on;
     this.animator.thrust = this.jetpack.thrust;
     if (this.hasLookTarget) {

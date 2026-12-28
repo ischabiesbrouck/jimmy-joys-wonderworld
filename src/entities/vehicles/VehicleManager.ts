@@ -9,7 +9,7 @@ import type { Player } from '../Player';
 import { Airplane, Helicopter } from './Aircraft';
 import { Boat } from './Boat';
 import { buildBoat, buildHelicopter, buildPlane } from './CraftModels';
-import { type DriveInput, Vehicle, type VehicleKind, type VehicleSpec, type VehicleWorld } from './Vehicle';
+import { type DriveInput, Vehicle, type VehicleKind, type VehicleLook, type VehicleSpec, type VehicleWorld } from './Vehicle';
 import { CAR_MODELS, type CarModelId } from '../../config/dealer';
 import { PAINT_COLORS, type VehicleModel, buildBike, buildCar, buildJeep, buildSportsCar, buildVan } from './VehicleModels';
 
@@ -23,6 +23,20 @@ export function buildDealerCar(a: Engine['assets'], id: CarModelId, paint: numbe
     case 'van': return buildVan(a, paint);
   }
 }
+
+/** Build any vehicle there is. */
+export function buildVehicle(a: Engine['assets'], look: VehicleLook): VehicleModel {
+  switch (look.id) {
+    case 'bike': return buildBike(a, look.paint, { small: true });
+    case 'boat': return buildBoat(a, look.paint);
+    case 'helicopter': return buildHelicopter(a, look.paint);
+    case 'plane': return buildPlane(a, look.paint);
+    default: return buildDealerCar(a, look.id, look.paint);
+  }
+}
+
+/** Where the rider sits on a vehicle you can see them on. */
+export const vehicleSeat = (id: VehicleLook['id']): THREE.Vector3Like | null => (id === 'bike' || id === 'boat' ? SPECS[id].seat : null);
 
 const SPECS: Record<VehicleKind, VehicleSpec> = {
   car: { kind: 'car', maxSpeed: 22, accel: 7, brake: 16, reverseSpeed: 6, turnRate: 1.5, half: { x: 0.92, y: 0.62, z: 2.15 }, cameraDistance: 4, cameraHeight: 1.4, seat: null, lean: 0.05 },
@@ -54,6 +68,8 @@ export class VehicleManager implements GameSystem {
   private readonly vehicleWorld: VehicleWorld;
   private readonly onDriverChange: (target: CameraTarget & { renderPosition: THREE.Vector3 }) => void;
   private prompt: PromptAction = null;
+  /** The first ones in the list stand in the same place in everyone's game. */
+  private readonly parked: number;
   /** The car you ordered from the dealer (one at a time). */
   private delivered: Vehicle | null = null;
   private smokeTimer = 0;
@@ -102,6 +118,24 @@ export class VehicleManager implements GameSystem {
     // Airport: a little plane at the west end of the apron (clear of the gates), a helicopter on the helipad.
     this.spawn('plane', 1366, CITY.groundY + 0.03, 1245, 0, 2);
     this.spawn('helicopter', AIRPORT.helipad.x, CITY.groundY + 0.05, AIRPORT.helipad.z, 0, 3);
+    this.parked = this.vehicles.length;
+  }
+
+  /** Which of the vehicles that everyone has this is (-1: your own from the dealer). */
+  parkedIndex(v: Vehicle): number {
+    const i = this.vehicles.indexOf(v);
+    return i < this.parked ? i : -1;
+  }
+
+  /** A friend drives off in one of them, unless you're in it yourself. */
+  lend(index: number): void {
+    const v = index < this.parked ? this.vehicles[index] : undefined;
+    if (v && !v.occupied && !v.isLent) v.lend();
+  }
+
+  giveBack(index: number, ground: THREE.Vector3Like, facing: number): void {
+    const v = this.vehicles[index];
+    if (v?.isLent) v.giveBack(ground, facing);
   }
 
   fixedUpdate(dt: number): void {
@@ -112,6 +146,7 @@ export class VehicleManager implements GameSystem {
     this.input.up = snap.jumpHeld;
     this.input.down = snap.run;
     for (const v of this.vehicles) {
+      if (v.isLent) continue;
       // Parked vehicles sleep while far away or while the ground under them isn't solid yet.
       const ready = this.world.isPhysicsReady(v.renderPosition.x, v.renderPosition.z);
       if (v !== driving && (!v.model.root.visible || !ready)) continue;
@@ -130,6 +165,7 @@ export class VehicleManager implements GameSystem {
     const puff = this.smokeTimer <= 0;
     if (puff) this.smokeTimer = 0.18;
     for (const v of this.vehicles) {
+      if (v.isLent) continue;
       const d = v.renderPosition.distanceTo(p);
       v.setVisible(v === driving || d < VISIBLE_RANGE);
       if (v.model.root.visible) v.update(dt, alpha);
@@ -201,6 +237,7 @@ export class VehicleManager implements GameSystem {
     const def = CAR_MODELS.find((m) => m.id === id) ?? CAR_MODELS[0]!;
     const spec: VehicleSpec = { ...SPECS.car, maxSpeed: def.maxSpeed, accel: def.accel, turnRate: def.turnRate, half: def.half, cameraDistance: def.cameraDistance, offroad: def.offroad };
     const vehicle = new Vehicle(this.engine, spec, buildDealerCar(this.engine.assets, id, paint), feet, facing, this.vehicleWorld);
+    vehicle.look = { id, paint };
     vehicle.onBump = (pos, strength) => this.engine.events.emit('vehicle:bump', { x: pos.x, y: pos.y, z: pos.z, strength });
     vehicle.onDamage = () => this.damaged(vehicle);
     this.vehicles.push(vehicle);
@@ -211,15 +248,12 @@ export class VehicleManager implements GameSystem {
   private spawn(kind: VehicleKind, x: number, y: number, z: number, facing: number, colorIndex: number): void {
     const paint = PAINT_COLORS[colorIndex % PAINT_COLORS.length] ?? 0xd8322a;
     const a = this.engine.assets;
-    const model =
-      kind === 'car' ? buildCar(a, paint, colorIndex % 2 === 0 ? 0 : 1)
-      : kind === 'bike' ? buildBike(a, paint, { small: true })
-      : kind === 'boat' ? buildBoat(a, paint)
-      : kind === 'helicopter' ? buildHelicopter(a, paint)
-      : buildPlane(a, paint);
+    const look: VehicleLook = { id: kind === 'car' ? (colorIndex % 2 === 0 ? 'sedan' : 'hatchback') : kind, paint };
+    const model = buildVehicle(a, look);
     const feet = new THREE.Vector3(x, kind === 'boat' ? y - 0.25 : y, z);
     const Ctor = kind === 'boat' ? Boat : kind === 'helicopter' ? Helicopter : kind === 'plane' ? Airplane : Vehicle;
     const vehicle = new Ctor(this.engine, SPECS[kind], model, feet, facing, this.vehicleWorld);
+    vehicle.look = look;
     vehicle.onBump = (pos, strength) => this.engine.events.emit('vehicle:bump', { x: pos.x, y: pos.y, z: pos.z, strength });
     vehicle.onDamage = () => this.damaged(vehicle);
     this.vehicles.push(vehicle);
@@ -248,7 +282,7 @@ export class VehicleManager implements GameSystem {
     let bestD = 25;
     for (const v of this.vehicles) {
       const d = v.renderPosition.distanceTo(p);
-      if (v.spec.kind === 'car' && v.health < 1 && d < bestD) {
+      if (v.spec.kind === 'car' && v.health < 1 && d < bestD && !v.isLent) {
         best = v;
         bestD = d;
       }

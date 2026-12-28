@@ -1437,10 +1437,10 @@ export class Community implements GameSystem, CrowdContext {
     this.insight('help', true);
   }
 
-  // ---- yin and yang, and "did you know" -------------------------------------------------------------
+  // ---- justice and mercy, and "did you know" ----------------------------------------------------------
 
   /**
-   * The card after a choice (yin-yang): ☀️ one side, 🌙 the other side, ☯️ together, plus a fact that fits (one you
+   * The card after a choice: ⚖️ justice, ❤️ mercy, ✝️ together, plus a fact that fits (one you
    * haven't seen yet, if there is one) with how other traditions see it.
    * Cards after things that just happen around you (walking past, calling)
    * come at most once a minute per kind.
@@ -1462,7 +1462,7 @@ export class Community implements GameSystem, CrowdContext {
       justice: [t('csqJustice'), t(c.justice)],
       mercy: [t('csqMercy'), t(c.mercy)],
       together: [t('csqTogether'), t(c.together)],
-      fact: fact ? { label: `✝️ ${t('factDidYouKnow')}`, text: t(fact.text), source: t(fact.source), when: this.when(fact), othersLabel: `🤝 ${t('factOthers')}`, others: fact.others ? t(fact.others) : undefined } : undefined,
+      fact: fact ? { label: `📖 ${t('factDidYouKnow')}`, text: t(fact.text), source: t(fact.source), when: this.when(fact), othersLabel: `🤝 ${t('factOthers')}`, others: fact.others ? t(fact.others) : undefined } : undefined,
       ok: t('factOk'),
     });
   }
