@@ -136,6 +136,8 @@ export class Pet implements GameSystem {
   private readonly backpack: Backpack;
   private readonly interiors: Interiors;
   private readonly bubbles = new SpeechBubbles();
+  /** Someone else has the seat next to you: the pet goes in the back. */
+  seatTaken: (() => boolean) | null = null;
   private kind: PetKind | null = null;
   private name = '';
   private coat = 0;
@@ -223,6 +225,7 @@ export class Pet implements GameSystem {
       else this.leaveVehicle();
     }
     if (this.riding) {
+      if (this.riding.spec.kind === 'car') m.root.position.z = this.seatTaken?.() ? -1 : -0.15;
       this.animate(dt, 0, 1);
       this.prompt(null);
       this.bubbles.update(dt, (_, out) => (m.head.getWorldPosition(out), (out.y += 0.12), true));

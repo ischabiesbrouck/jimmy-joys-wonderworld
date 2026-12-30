@@ -12,6 +12,7 @@ import { AirportLife } from './systems/AirportLife';
 import { AirTraffic } from './systems/AirTraffic';
 import { Backpack } from './systems/Backpack';
 import { Birds } from './systems/Birds';
+import { Buddy } from './systems/Buddy';
 import { Interiors } from './systems/Interiors';
 import { Seats } from './systems/Seats';
 import { TransitRide } from './systems/TransitRide';
@@ -146,6 +147,9 @@ async function bootstrap(): Promise<void> {
   engine.addSystem(webHero);
   // Lightsaber tricks as a street show: people gather round, clap and toss coins.
   engine.addSystem(new SaberShow(engine, player, pedestrians));
+  // Friends you play with move before the camera too (you may be sitting in their car).
+  let multiplayer: Multiplayer | null = null;
+  engine.addSystem({ update: (dt) => multiplayer?.beforeCamera(dt) });
   // First person: hides your head, builds the cockpit and supplies the eyes, just before the camera moves.
   engine.addSystem(new FirstPersonView(engine, player, cameraRig));
   engine.addSystem(cameraRig);
@@ -217,9 +221,16 @@ async function bootstrap(): Promise<void> {
   miniMap.addSource(() => webHero.goals());
   miniMap.addSource(() => emergencies.goals());
   // Friends: on the same wifi they find each other by themselves.
-  const multiplayer = new Multiplayer(engine, world, player, { vehicles, interiors, atmosphere, backpack, cameraRig, loading: loadingScreen });
-  miniMap.addSource(() => multiplayer.goals());
-  engine.addSystem(multiplayer);
+  const together = new Multiplayer(engine, world, player, { vehicles, interiors, atmosphere, backpack, cameraRig, loading: loadingScreen });
+  multiplayer = together;
+  miniMap.addSource(() => together.goals());
+  engine.addSystem(together);
+  // Jimmy or Joy, whichever you're not: comes along when you ask.
+  const buddy = new Buddy(engine, player);
+  buddy.crowded = () => together.session.together && together.session.members.length > 1;
+  phone.buddy = buddy;
+  pet.seatTaken = () => buddy.inCar || together.hasPassenger;
+  engine.addSystem(buddy);
   worldMap.goals = () => miniMap.goals();
   engine.addSystem(miniMap);
   const hud = new HUD(engine);
@@ -230,10 +241,10 @@ async function bootstrap(): Promise<void> {
   // The menu moves the camera to the front of you, so it comes after everything that moves.
   const menu = new GameMenu(engine, player, new MenuStage(engine, player, world));
   menu.quests = quests;
-  new TogetherPage(menu, engine, multiplayer);
+  new TogetherPage(menu, engine, together);
   phone.openMap = () => worldMap.open();
   phone.openTogether = () => menu.showTogether();
-  phone.friendWaiting = () => multiplayer.session.waiting.length > 0;
+  phone.friendWaiting = () => together.session.waiting.length > 0;
   menu.coins = () => money.wallet;
   engine.addSystem(menu);
   // Your reflection in the windows, once the camera is where it will be.
@@ -259,7 +270,8 @@ async function bootstrap(): Promise<void> {
   engine.save.register('decor', homeDecor.saveProvider());
   engine.save.register('quests', quests.saveProvider());
   engine.save.register('jobs', jobs.saveProvider());
-  engine.save.register('together', multiplayer.saveProvider());
+  engine.save.register('together', together.saveProvider());
+  engine.save.register('buddy', buddy.saveProvider());
   engine.save.register('hero', webHero.saveProvider());
   engine.save.register('community', community.saveProvider());
   engine.save.register('churches', churches.saveProvider());

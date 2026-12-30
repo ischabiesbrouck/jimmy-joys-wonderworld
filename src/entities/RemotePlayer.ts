@@ -14,8 +14,8 @@ import { Jetpack } from './Jetpack';
 import { Lightsaber } from './Lightsaber';
 import { SABER_TRICK_TIME } from './Player';
 import { Sled } from './Sled';
-import { VEHICLE_LOOKS } from './vehicles/Vehicle';
-import { buildVehicle, vehicleSeat } from './vehicles/VehicleManager';
+import { VEHICLE_LOOKS, type VehicleLook } from './vehicles/Vehicle';
+import { buildVehicle, passengerSeats, vehicleSeat } from './vehicles/VehicleManager';
 import type { VehicleModel } from './vehicles/VehicleModels';
 import { OUTFITS } from './Wardrobe';
 
@@ -26,6 +26,12 @@ const LEAP = 30;
 const HIP_HEIGHT = 0.56;
 const TAG_HEIGHT = 0.24;
 export const ITEM_IDS: readonly ItemId[] = ['apple', 'water', 'icecream', 'bread', 'cookie', 'ball', 'balloon', 'teddy', 'book', 'flower', 'bone'];
+
+/** A car (or boat, or aircraft) someone is driving. */
+export interface DrivenVehicle {
+  id: VehicleLook['id'];
+  model: VehicleModel;
+}
 
 /** The name over a friend's head: a paper label with dark letters. */
 function nameTag(text: string): THREE.Sprite {
@@ -120,6 +126,12 @@ export class RemotePlayer {
     return this.root.visible;
   }
 
+  /** What they're driving, and how fast. */
+  get vehicle(): (DrivenVehicle & { speed: number }) | null {
+    const id = this.car && VEHICLE_LOOKS[this.car.look];
+    return id && this.car ? { id, model: this.car.model, speed: this.state?.drive ?? 0 } : null;
+  }
+
   /** Just above their head (for a speech bubble). */
   head(out: THREE.Vector3): boolean {
     if (!this.root.visible || !this.tag.visible) return false;
@@ -162,8 +174,11 @@ export class RemotePlayer {
     }
   }
 
-  /** `room`: where you are yourself; friends in another room (or outside) aren't drawn. */
-  update(dt: number, room: number, camera: THREE.Vector3): void {
+  /**
+   * `room`: where you are yourself; friends in another room (or outside) aren't drawn. `carOf`: what somebody is
+   * driving, for a friend who rides along with them.
+   */
+  update(dt: number, room: number, camera: THREE.Vector3, carOf: (id: number) => DrivenVehicle | null): void {
     this.silence += dt;
     const time = performance.now() - DELAY_MS;
     while (this.heard.length > 2 && this.heard[1]!.at <= time) this.heard.shift();
@@ -171,13 +186,15 @@ export class RemotePlayer {
     if (!a) return;
     const b = this.heard[1] ?? a;
     const s = time >= b.at ? b.s : a.s;
-    const far = Math.hypot(b.s.x - a.s.x, b.s.y - a.s.y, b.s.z - a.s.z) > LEAP || a.s.room !== b.s.room || a.s.car !== b.s.car;
+    const far = Math.hypot(b.s.x - a.s.x, b.s.y - a.s.y, b.s.z - a.s.z) > LEAP || a.s.room !== b.s.room || a.s.car !== b.s.car || a.s.rider !== b.s.rider;
     const u = b === a ? 0 : far ? (time >= b.at ? 1 : 0) : Math.min(1, Math.max(0, (time - a.at) / Math.max(1, b.at - a.at)));
     this.position.set(a.s.x, a.s.y, a.s.z).lerp(this.v.set(b.s.x, b.s.y, b.s.z), u);
     this.rotation.set(a.s.qx, a.s.qy, a.s.qz, a.s.qw).normalize().slerp(this.q.set(b.s.qx, b.s.qy, b.s.qz, b.s.qw).normalize(), u);
 
     this.ride(s);
-    const seen = s.room === room && !(s.flags & FLAG.hidden);
+    const lift = s.rider >= 0 && !this.car ? carOf(s.rider) : null;
+    const place = lift && passengerSeats(lift.id, lift.model)[s.seat];
+    const seen = s.room === room && !(s.flags & FLAG.hidden) && (s.rider < 0 || Boolean(place && !place.hidden && lift?.model.root.visible));
     this.root.visible = seen;
     if (this.car) this.car.model.root.visible = s.room === room;
     if (!seen && !this.car) return;
@@ -186,6 +203,12 @@ export class RemotePlayer {
     const body = this.figures.root;
     const car = this.car;
     if (car) this.drive(dt, s, car);
+    else if (lift && place) {
+      const { root } = lift.model;
+      body.position.set(place.at.x, place.at.y, place.at.z).applyQuaternion(root.quaternion).add(root.position);
+      body.quaternion.copy(root.quaternion);
+      body.scale.setScalar(lift.model.driverScale ?? 1);
+    }
     else {
       body.position.copy(this.position);
       body.quaternion.copy(this.rotation);

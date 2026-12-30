@@ -9,7 +9,7 @@ import { WEATHER_KINDS, type WeatherKind } from '../systems/Weather';
  */
 
 /** Games with another number can't play together (it is part of the address they meet at). */
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 export const MAX_PLAYERS = 8;
 
 export const POSES: readonly AvatarPose[] = [
@@ -36,11 +36,13 @@ const FIELDS = {
   flags: [0, 511], saber: [0, 0xffffff], item: [-1, 63],
   /** Vehicle (-1: on foot): which model, its colour, which parked one it is (-1: from the dealer), and its steering. */
   car: [-1, 15], paint: [0, 0xffffff], parked: [-1, 255], drive: [-120, 120], steer: [-1.5, 1.5],
+  /** Riding along with someone: whose car it is (-1: nobody's), and which seat. */
+  rider: [-1, 1e6], seat: [0, 3],
 } as const;
 
 export type PlayerState = Record<keyof typeof FIELDS, number>;
 const NAMES = Object.keys(FIELDS) as Array<keyof typeof FIELDS>;
-const WHOLE = new Set<string>(['figure', 'outfit', 'room', 'pose', 'flags', 'saber', 'item', 'car', 'paint', 'parked']);
+const WHOLE = new Set<string>(['figure', 'outfit', 'room', 'pose', 'flags', 'saber', 'item', 'car', 'paint', 'parked', 'rider', 'seat']);
 
 export function packState(s: PlayerState): number[] {
   return NAMES.map((k) => (WHOLE.has(k) ? s[k] : Math.round(s[k] * 1000) / 1000));

@@ -5,7 +5,7 @@ import { el, iconButton } from './dom';
 import { icon, type IconName } from './icons';
 
 /** Everything you can tap on the home screen: apps, and people you can call. */
-export type Contact = 'dealer' | 'myCar' | 'taxi' | 'emergency' | 'garage' | 'bank' | 'quests' | 'community' | 'jobs' | 'map' | 'together';
+export type Contact = 'dealer' | 'myCar' | 'taxi' | 'emergency' | 'garage' | 'bank' | 'quests' | 'community' | 'jobs' | 'map' | 'together' | 'buddy';
 export type Service = 'police' | 'fire' | 'ambulance' | 'mechanic';
 
 export interface PhoneCallbacks {
@@ -44,6 +44,7 @@ const APPS: ReadonlyArray<{ id: Contact; icon: IconName; name: StringKey; color:
   { id: 'jobs', icon: 'briefcase', name: 'phoneJobs', color: '#6d4a33' },
   { id: 'community', icon: 'home', name: 'phoneCommunity', color: '#3c7a4b' },
   { id: 'together', icon: 'people', name: 'phoneTogether', color: '#6f4f93' },
+  { id: 'buddy', icon: 'smile', name: 'phoneBuddy', color: '#8a3f5c' },
   { id: 'map', icon: 'map', name: 'map', color: '#1f6f78' },
   { id: 'bank', icon: 'coin', name: 'contactBank', color: '#23506b' },
   { id: 'dealer', icon: 'car', name: 'phoneCars', color: '#b5431f' },

@@ -9,7 +9,7 @@ import type { SaveProvider } from '../core/SaveSystem';
 import { FIGURES } from '../entities/AvatarFigures';
 import { SpeechBubbles } from '../entities/npc/SpeechBubbles';
 import type { Player } from '../entities/Player';
-import { ITEM_IDS, RemotePlayer } from '../entities/RemotePlayer';
+import { type DrivenVehicle, ITEM_IDS, RemotePlayer } from '../entities/RemotePlayer';
 import { VEHICLE_LOOKS } from '../entities/vehicles/Vehicle';
 import type { VehicleManager } from '../entities/vehicles/VehicleManager';
 import { OUTFITS } from '../entities/Wardrobe';
@@ -23,6 +23,7 @@ import type { WorldGenerator } from '../world/WorldGenerator';
 import type { Atmosphere } from './Atmosphere';
 import type { Backpack } from './Backpack';
 import type { Interiors } from './Interiors';
+import { RideAlong } from './RideAlong';
 
 const CENTER_OFFSET = PLAYER.halfHeight + PLAYER.radius;
 /** How often the others hear where you are. */
@@ -57,6 +58,8 @@ export class Multiplayer implements GameSystem {
   private readonly with: Parts;
   private readonly friends = new Map<number, RemotePlayer>();
   private readonly bubbles = new SpeechBubbles();
+  /** Sitting next to a friend who drives. */
+  readonly lift: RideAlong;
   private readonly notice: HTMLElement;
   private noticeFor = 0;
   private known: Member[] = [];
@@ -70,6 +73,7 @@ export class Multiplayer implements GameSystem {
     this.world = world;
     this.player = player;
     this.with = parts;
+    this.lift = new RideAlong(engine, world, player, parts.cameraRig, this.friends, (f) => this.nameOf(f.name));
     this.bubbles.group.traverse((o) => o.layers.enable(INTERIOR_LAYER));
     engine.scene.add(this.bubbles.group);
     this.notice = el('div', 'toast toast--together', engine.uiRoot);
@@ -162,11 +166,36 @@ export class Multiplayer implements GameSystem {
       this.noticeFor -= dt;
       if (this.noticeFor <= 0 && !this.askAttention()) this.notice.classList.remove('is-visible');
     }
-    if (this.friends.size === 0) return;
-    const room = this.room();
-    const eye = this.engine.camera.position;
-    for (const f of this.friends.values()) f.update(dt, f.silence > GONE_S || this.engine.states.is('paused') ? -1 : room, eye);
-    this.bubbles.update(dt, (id, out) => this.friends.get(id)?.head(out) ?? false);
+    if (this.friends.size > 0) this.bubbles.update(dt, (id, out) => this.friends.get(id)?.head(out) ?? false);
+  }
+
+  /** Friends move first, then you if you sit next to one of them, and only then the camera. */
+  beforeCamera(dt: number): void {
+    if (this.friends.size > 0) {
+      const real = this.engine.frameTime;
+      const room = this.room();
+      const eye = this.engine.camera.position;
+      // (Drivers before the people in their car.)
+      for (const riders of [false, true]) {
+        for (const f of this.friends.values()) {
+          if ((f.state?.rider ?? -1) >= 0 === riders) f.update(real, f.silence > GONE_S || this.engine.states.is('paused') ? -1 : room, eye, this.carOf);
+        }
+      }
+    }
+    this.lift.me = this.session.me;
+    this.lift.update(dt);
+  }
+
+  private readonly carOf = (id: number): DrivenVehicle | null => {
+    if (id !== this.session.me) return this.friends.get(id)?.vehicle ?? null;
+    const v = this.player.driving;
+    return v?.look ? { id: v.look.id, model: v.model } : null;
+  };
+
+  /** Is somebody sitting in your car? */
+  get hasPassenger(): boolean {
+    for (const f of this.friends.values()) if (f.state?.rider === this.session.me) return true;
+    return false;
   }
 
   dispose(): void {
@@ -246,6 +275,7 @@ export class Multiplayer implements GameSystem {
     const p = this.player;
     const v = p.driving;
     const show = p.showing;
+    const lift = this.lift.riding;
     const body = v ? v.model.root : p.mesh;
     const door = p.saveOverride;
     const held = this.with.backpack.holding;
@@ -265,6 +295,7 @@ export class Multiplayer implements GameSystem {
       saber: p.saber.color, item: held && !p.quiet ? ITEM_IDS.indexOf(held) : -1,
       car: v?.look ? VEHICLE_LOOKS.indexOf(v.look.id) : -1, paint: v?.look?.paint ?? 0, parked: v ? this.with.vehicles.parkedIndex(v) : -1,
       drive: clamp(v?.speed ?? 0, -120, 120), steer: clamp(v?.steer ?? 0, -1.5, 1.5),
+      rider: lift ? lift.id : -1, seat: lift ? lift.seat : 0,
     };
   }
 

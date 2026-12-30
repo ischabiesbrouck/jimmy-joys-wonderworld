@@ -1,3 +1,5 @@
+import enAdventure from '../config/i18n/adventure.en.json';
+import nlAdventure from '../config/i18n/adventure.nl.json';
 import enChurches from '../config/i18n/churches.en.json';
 import nlChurches from '../config/i18n/churches.nl.json';
 import enCommunity from '../config/i18n/community.en.json';
@@ -7,13 +9,13 @@ import nlBase from '../config/i18n/nl.json';
 
 export type Lang = 'en' | 'nl';
 // The neighbourhood (helping, forgiving, the Society Lab, faith facts and quotes) and the
-// five real churches (their stories, art and links) have their own tables.
-const en = { ...enBase, ...enCommunity, ...enChurches };
+// five real churches (their stories, art and links) have their own tables; so do driving, the race track, games and the story.
+const en = { ...enBase, ...enCommunity, ...enChurches, ...enAdventure };
 type Dictionary = typeof en;
 export type StringKey = keyof Dictionary;
 
 // Typing nl as Dictionary makes the compiler flag any key missing from the Dutch table.
-const TABLES: Record<Lang, Dictionary> = { en, nl: { ...nlBase, ...nlCommunity, ...nlChurches } };
+const TABLES: Record<Lang, Dictionary> = { en, nl: { ...nlBase, ...nlCommunity, ...nlChurches, ...nlAdventure } };
 
 /** Tiny translation helper. The full language picker arrives with Parent Settings (Phase 7). */
 export class I18n {

@@ -23,6 +23,8 @@ export interface VehicleModel {
   driver?: THREE.Vector3Like;
   /** How big the explorer is drawn in there, so that head of hair fits under the roof. */
   driverScale?: number;
+  /** Seats on the back bench (feet, local). */
+  back?: THREE.Vector3Like[];
   /** Cranks that turn while riding: the axle (feet turn about it, local), the crank's length, and the pedals that stay level. */
   crank?: { node: THREE.Object3D; pedals: THREE.Object3D[]; length: number };
 }
@@ -267,7 +269,8 @@ function assemble(a: AssetRegistry, paint: number, d: CarDesign, o: CarOptions =
   const room = d.house.roof - 0.045 - cushion;
   const sink = room < 1.05 ? 0.05 : 0;
   const driverScale = Math.min(1, (room + sink) / 1.05);
-  return { root, ...set, wheelRadius: r, rotors: [], doors: hinges, driver: { x: s.x, y: cushion - sink - 0.42 * driverScale, z: s.z - 0.06 }, driverScale };
+  const rear = d.benches.slice(0, 1).flatMap(([z, half]) => [-1, 1].map((m) => ({ x: m * half * 0.6, y: s.y - 0.03 - sink - 0.42 * driverScale, z: z + 0.04 })));
+  return { root, ...set, wheelRadius: r, rotors: [], doors: hinges, driver: { x: s.x, y: cushion - sink - 0.42 * driverScale, z: s.z - 0.06 }, driverScale, back: rear };
 }
 
 /** The housing of a door mirror: flat behind, rounded in front, slimmer toward the outside. */

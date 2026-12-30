@@ -8,6 +8,7 @@ import { buildDealerCar, type VehicleManager } from '../entities/vehicles/Vehicl
 import { phonePaint } from '../render/PhoneModel';
 import { PhoneStage } from '../render/PhoneStage';
 import { type Contact, PhonePanel, type Service } from '../ui/PhonePanel';
+import type { Buddy } from './Buddy';
 import type { Emergencies } from './Emergencies';
 import type { Jobs } from './Jobs';
 import type { Money } from './Money';
@@ -76,6 +77,8 @@ export class Phone implements GameSystem {
   money: Money | null = null;
   /** Work (💼 in the phone); set by main. */
   jobs: Jobs | null = null;
+  /** Jimmy or Joy, whichever you're not; set by main. */
+  buddy: Buddy | null = null;
   /** Apps that open a screen of their own; set by main. */
   openMap: (() => void) | null = null;
   openTogether: (() => void) | null = null;
@@ -249,6 +252,14 @@ export class Phone implements GameSystem {
     }
     if (contact === 'jobs') {
       this.showJobs();
+      return;
+    }
+    if (contact === 'buddy') {
+      const b = this.buddy;
+      if (!b) return;
+      b.invite(!b.along);
+      this.panel.showMessage(b.who === 'joy' ? '👧' : '👦', `${t(`figure_${b.who}`)} ${t(b.along ? 'buddyComes' : 'buddyGoes')}`);
+      this.later(1.8, () => (b.along ? this.close() : this.home()));
       return;
     }
     if (contact === 'quests') {

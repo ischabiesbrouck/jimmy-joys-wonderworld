@@ -38,6 +38,30 @@ export function buildVehicle(a: Engine['assets'], look: VehicleLook): VehicleMod
 /** Where the rider sits on a vehicle you can see them on. */
 export const vehicleSeat = (id: VehicleLook['id']): THREE.Vector3Like | null => (id === 'bike' || id === 'boat' ? SPECS[id].seat : null);
 
+/** A place for someone riding along (feet, local). In an aircraft you don't see them. */
+export interface PassengerSeat {
+  at: THREE.Vector3Like;
+  hidden: boolean;
+}
+
+/** The free seats next to and behind the one who drives, best one first. */
+export function passengerSeats(id: VehicleLook['id'], model: VehicleModel): PassengerSeat[] {
+  switch (id) {
+    case 'bike': return [];
+    case 'boat': return [{ at: { ...SPECS.boat.seat!, x: -SPECS.boat.seat!.x }, hidden: false }];
+    case 'helicopter':
+    case 'plane': return [0, 1].map(() => ({ at: { x: 0, y: 0.6, z: 0 }, hidden: true }));
+    default: {
+      const d = model.driver;
+      if (!d) return [];
+      return [{ x: -d.x, y: d.y, z: d.z }, ...(model.back ?? [])].map((at) => ({ at, hidden: false }));
+    }
+  }
+}
+
+/** How a kind of vehicle is built and handles. */
+export const vehicleSpec = (id: VehicleLook['id']): VehicleSpec => (id === 'bike' || id === 'boat' || id === 'helicopter' || id === 'plane' ? SPECS[id] : SPECS.car);
+
 const SPECS: Record<VehicleKind, VehicleSpec> = {
   car: { kind: 'car', maxSpeed: 22, accel: 7, brake: 16, reverseSpeed: 6, turnRate: 1.5, half: { x: 0.92, y: 0.62, z: 2.15 }, cameraDistance: 4, cameraHeight: 1.4, seat: null, lean: 0.05 },
   bike: { kind: 'bike', maxSpeed: 10, accel: 4.5, brake: 10, reverseSpeed: 2, turnRate: 2, half: { x: 0.35, y: 0.6, z: 0.95 }, cameraDistance: 0.5, cameraHeight: 1.6, seat: { x: 0, y: 0.25, z: -0.3 }, lean: 0.4 },
