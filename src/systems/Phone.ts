@@ -11,6 +11,7 @@ import { type Contact, PhonePanel, type Service } from '../ui/PhonePanel';
 import type { Buddy } from './Buddy';
 import type { Emergencies } from './Emergencies';
 import type { Jobs } from './Jobs';
+import type { Minigames } from './Minigames';
 import type { Money } from './Money';
 import type { Quests } from './Quests';
 import type { WorldGenerator } from '../world/WorldGenerator';
@@ -79,6 +80,7 @@ export class Phone implements GameSystem {
   jobs: Jobs | null = null;
   /** Jimmy or Joy, whichever you're not; set by main. */
   buddy: Buddy | null = null;
+  games: Minigames | null = null;
   /** Apps that open a screen of their own; set by main. */
   openMap: (() => void) | null = null;
   openTogether: (() => void) | null = null;
@@ -252,6 +254,15 @@ export class Phone implements GameSystem {
     }
     if (contact === 'jobs') {
       this.showJobs();
+      return;
+    }
+    if (contact === 'games') {
+      const rows = (this.games?.list() ?? []).map(({ def, stars, best }) => ({ id: def.id, emoji: def.emoji, title: t(def.name), about: best ? `${t('playRecord')} ${best}` : t(def.how), stars }));
+      this.panel.showGames(this.clock, rows, (id) => {
+        this.games?.guide(id);
+        this.close();
+        this.engine.events.emit('ui:toast', { icon: 'map', text: 'gameGuided' });
+      });
       return;
     }
     if (contact === 'buddy') {

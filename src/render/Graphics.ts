@@ -205,6 +205,14 @@ export class Graphics {
     this.sky.material.dispose();
   }
 
+  /** Sunlit snow all around (0..1): your eyes adjust, so the snow keeps its shapes and nothing washes out. */
+  setGlare(snow: number, night: number): void {
+    this.renderer.toneMappingExposure = (0.8 + 0.3 * night) * (1 - 0.36 * snow);
+    if (this.bloom) this.bloom.strength = 0.22 * (1 - 0.85 * snow);
+  }
+
+  private bloom: UnrealBloomPass | null = null;
+
   private applyQuality(): void {
     const q = this.quality;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, PIXEL_RATIO[q]));
@@ -214,6 +222,7 @@ export class Graphics {
 
     this.composer?.dispose();
     this.composer = null;
+    this.bloom = null;
     if (q !== 'low') {
       const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
       const composer = new EffectComposer(this.renderer, target);
@@ -247,6 +256,7 @@ export class Graphics {
         'vec4 texel = texture2D( tDiffuse, vUv );\nif (!(dot(abs(texel.rgb), vec3(1.0)) < 1e5)) texel = vec4(0.0, 0.0, 0.0, 1.0);',
       );
       composer.addPass(bloom);
+      this.bloom = bloom;
       composer.addPass(new ShaderPass(GRADE_SHADER));
       composer.addPass(new OutputPass());
       // Ultra: SMAA on top of MSAA smooths the thin edges MSAA misses (shader aliasing, sharp highlights, grass).

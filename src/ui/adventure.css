@@ -142,3 +142,148 @@
   top: 30%;
   font-size: 34px;
 }
+
+.phone__star {
+  color: var(--line);
+}
+
+.phone__star.is-on {
+  color: var(--ui-amber);
+}
+
+.phone__job em .phone__star .icon {
+  color: inherit;
+}
+
+.phone__star.is-on .icon {
+  fill: currentColor;
+}
+
+/* ---------- A game in a window: memory, the bells ---------- */
+
+.board {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: rgba(40, 37, 31, 0.45);
+  pointer-events: auto;
+  z-index: 14;
+}
+
+.board__card {
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+}
+
+.board__head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 14px 14px 0 20px;
+}
+
+.board__head h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.board__head .map-btn {
+  grid-area: 1 / 2 / 3 / 3;
+}
+
+.board__note {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 17px;
+}
+
+.board__body--memory {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  padding: 16px 20px 20px;
+}
+
+.board__tile {
+  aspect-ratio: 1;
+  max-height: calc((100vh - 170px) / 4);
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--night-line);
+  border-radius: 12px;
+  background: var(--night-2);
+  font-size: min(48px, 9vh);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.board__tile:hover {
+  background: var(--night);
+}
+
+.board__tile.is-open {
+  border-color: var(--line);
+  background: var(--paper-2);
+}
+
+.board__tile.is-found {
+  border-color: var(--ui-good);
+  cursor: default;
+}
+
+.board__body--bells {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: start;
+  padding: 0 20px 24px;
+  border-top: 10px solid #5e3f28;
+  margin-top: 16px;
+}
+
+#ui .board__bell {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 0 0 8px;
+  border: 0;
+  background: none;
+  color: #a37a34;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.board__bell svg {
+  max-width: 100%;
+  height: auto;
+  fill: currentColor;
+  transform-origin: 50% 0;
+}
+
+#ui .board__bell:hover {
+  color: #8a6526;
+}
+
+#ui .board__bell.is-lit {
+  color: #e8a81c;
+}
+
+.board__bell.is-lit svg {
+  transform: rotate(9deg);
+}
+
+.board__bell kbd {
+  min-width: 30px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--paper-2);
+  color: var(--ui-fg);
+  font: 700 16px var(--font);
+}

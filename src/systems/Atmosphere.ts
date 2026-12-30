@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { WORLD } from '../config/world';
 import type { Engine, GameSystem } from '../core/Engine';
-import { clamp, isFiniteNumber, lerp, smoothstep } from '../core/MathUtils';
+import { clamp, dampFactor, isFiniteNumber, lerp, smoothstep } from '../core/MathUtils';
 import type { SaveProvider } from '../core/SaveSystem';
 import { CloudDome } from '../render/CloudDome';
 import { NightSky } from '../render/NightSky';
@@ -57,6 +57,7 @@ export class Atmosphere implements GameSystem {
   private sinceEnv = 0;
   private coldCheck = 0;
   private cold = 0;
+  private glare = 0;
   private statusTimer = 0;
   private indoors = false;
   private readonly offInterior: () => void;
@@ -175,7 +176,10 @@ export class Atmosphere implements GameSystem {
     g.hemi.intensity = (0.26 + 0.1 * overcast) * day + 0.32 * (1 - day);
     g.hemi.color.copy(HEMI_NIGHT).lerp(HEMI_DAY, day);
     this.engine.scene.environmentIntensity = (0.5 * day + 0.1) * (1 - 0.15 * overcast);
-    this.engine.renderer.toneMappingExposure = lerp(0.8, 1.1, this.night);
+    const at = this.focus?.renderPosition;
+    const white = this.indoors || !at ? 0 : Math.max(this.weather.cover, at.y > 40 && this.world.isSnowPeak(at.x, at.z) ? 1 : 0);
+    this.glare += (white * day * (1 - 0.6 * overcast) - this.glare) * dampFactor(1.6, dt);
+    g.setGlare(this.glare, this.night);
 
     // Fog: sky-matched by day, warm at sunset, deep blue at night, pale in mist.
     const fog = this.engine.scene.fog as THREE.Fog;

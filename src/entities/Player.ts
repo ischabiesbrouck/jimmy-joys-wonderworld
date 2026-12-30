@@ -74,6 +74,8 @@ export class Player implements GameSystem, CameraTarget {
   readonly saber: Lightsaber;
   /** Type "slee" on snow to get on. */
   readonly sled: Sled;
+  /** The glider stays in the backpack (during a small game). */
+  packedAway = false;
   private sledTurn = 0;
   /** Seconds left of a slip on the snow, whether it ends in a fall, and a while without another. */
   private slipFor = 0;
@@ -996,7 +998,7 @@ export class Player implements GameSystem, CameraTarget {
       return true;
     }
     if (!grounded && this.jumpBuffer > 0 && !this.jetpack.equipped) {
-      const falling = this.velocity.y < -GLIDER.quickOpenFallSpeed;
+      const falling = !this.packedAway && this.velocity.y < -GLIDER.quickOpenFallSpeed;
       if (this.airJumps > 0 && !falling) {
         this.jumpBuffer = 0;
         this.airJumps = 0;
@@ -1004,7 +1006,7 @@ export class Player implements GameSystem, CameraTarget {
         this.velocity.y = PLAYER.doubleJumpVelocity;
         this.animator.flip();
         this.engine.events.emit('player:doubleJump', { position: this.feetPosition() });
-      } else if (this.clearance() > GLIDE_CLEARANCE) {
+      } else if (!this.packedAway && this.clearance() > GLIDE_CLEARANCE) {
         this.jumpBuffer = 0;
         this.startGliding();
         return false;

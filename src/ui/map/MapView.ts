@@ -200,7 +200,7 @@ export class MapView {
     }
     ctx.globalAlpha = 1;
     // Tasks and people who need you (the task on top).
-    const order = { ask: 0, help: 1, friend: 2, task: 3 };
+    const order = { game: 0, ask: 0, help: 1, friend: 2, task: 3 };
     for (const g of [...goals].sort((a, b) => order[a.kind] - order[b.kind])) {
       const [gx, gy] = this.toScreen(g.x, g.z, w, h);
       if (gx < -20 || gy < -20 || gx > w + 20 || gy > h + 20) continue;

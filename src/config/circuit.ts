@@ -4,7 +4,7 @@
  * worker colours the ground with it).
  */
 export const CIRCUIT = {
-  zone: { x0: 296, x1: 806, z0: 612, z1: 966, blend: 70 },
+  zone: { x0: 296, x1: 806, z0: 612, z1: 1064, blend: 70 },
   /** Asphalt from the middle to the edge (m). */
   half: 6.5,
   /** The wall stands this far from the middle. */

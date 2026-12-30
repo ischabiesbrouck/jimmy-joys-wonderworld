@@ -1,11 +1,12 @@
 import { CAR_MODELS, type CarModelId, DEALER_COLORS } from '../config/dealer';
 import type { JobId } from '../config/jobs';
+import type { GameId } from '../config/minigames';
 import type { I18n, StringKey } from '../core/I18n';
 import { el, iconButton } from './dom';
 import { icon, type IconName } from './icons';
 
 /** Everything you can tap on the home screen: apps, and people you can call. */
-export type Contact = 'dealer' | 'myCar' | 'taxi' | 'emergency' | 'garage' | 'bank' | 'quests' | 'community' | 'jobs' | 'map' | 'together' | 'buddy';
+export type Contact = 'dealer' | 'myCar' | 'taxi' | 'emergency' | 'garage' | 'bank' | 'quests' | 'community' | 'jobs' | 'map' | 'together' | 'buddy' | 'games';
 export type Service = 'police' | 'fire' | 'ambulance' | 'mechanic';
 
 export interface PhoneCallbacks {
@@ -42,12 +43,13 @@ const hex = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
 const APPS: ReadonlyArray<{ id: Contact; icon: IconName; name: StringKey; color: string }> = [
   { id: 'quests', icon: 'star', name: 'phoneQuests', color: '#a8701a' },
   { id: 'jobs', icon: 'briefcase', name: 'phoneJobs', color: '#6d4a33' },
+  { id: 'games', icon: 'gamepad', name: 'phoneGames', color: '#b5431f' },
   { id: 'community', icon: 'home', name: 'phoneCommunity', color: '#3c7a4b' },
   { id: 'together', icon: 'people', name: 'phoneTogether', color: '#6f4f93' },
   { id: 'buddy', icon: 'smile', name: 'phoneBuddy', color: '#8a3f5c' },
   { id: 'map', icon: 'map', name: 'map', color: '#1f6f78' },
   { id: 'bank', icon: 'coin', name: 'contactBank', color: '#23506b' },
-  { id: 'dealer', icon: 'car', name: 'phoneCars', color: '#b5431f' },
+  { id: 'dealer', icon: 'car', name: 'phoneCars', color: '#97371a' },
   { id: 'myCar', icon: 'lock', name: 'contactMyCar', color: '#4d5a60' },
 ];
 
@@ -240,6 +242,27 @@ export class PhonePanel {
       b.type = 'button';
       b.textContent = this.t(r.active ? 'jobQuit' : 'jobTake');
       b.addEventListener('click', () => this.cb.job(r.active ? null : r.id));
+    }
+  }
+
+  /** The small games: your stars and best scores, and the way there. */
+  showGames(clock: string, rows: Array<{ id: GameId; emoji: string; title: string; about: string; stars: number }>, go: (id: GameId) => void): void {
+    const body = this.app(clock, 'phoneGames');
+    const all = rows.reduce((n, r) => n + r.stars, 0);
+    const total = el('div', 'phone__total', body);
+    total.innerHTML = `<b>${all} / ${rows.length * 3}</b><span class="phone__track"><i style="width:${Math.round((all / (rows.length * 3)) * 100)}%"></i></span>`;
+    const list = el('div', 'phone__list', body);
+    for (const r of rows) {
+      const row = el('div', 'phone__job', list);
+      const stars = [0, 1, 2].map((k) => `<span class="phone__star${k < r.stars ? ' is-on' : ''}">${icon('star')}</span>`).join('');
+      row.innerHTML = `<i>${r.emoji}</i><span><b></b><small></small></span><em role="img" aria-label="${r.stars} / 3">${stars}</em>`;
+      (row.querySelector('span b') as HTMLElement).textContent = r.title;
+      (row.querySelector('small') as HTMLElement).textContent = r.about;
+      const b = el('button', 'map-btn', row);
+      b.type = 'button';
+      b.textContent = this.t('gameWay');
+      b.setAttribute('aria-label', `${this.t('gameWay')}: ${r.title}`);
+      b.addEventListener('click', () => go(r.id));
     }
   }
 

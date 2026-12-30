@@ -3,9 +3,10 @@
  * - `task`: where your current task takes you (the golden beam), always pointed at from the rim;
  * - `help`: someone in trouble right now (112 situations, a cat on a roof, a lost teddy);
  * - `friend`: someone you're playing together with, always pointed at from the rim;
+ * - `game`: a small game you can play there;
  * - `ask`: a neighbour who has something to ask you (talk to them to start a task).
  */
-export type MapGoalKind = 'task' | 'help' | 'ask' | 'friend';
+export type MapGoalKind = 'task' | 'help' | 'ask' | 'friend' | 'game';
 
 export interface MapGoal {
   x: number;
@@ -22,6 +23,7 @@ export const GOAL_COLORS: Record<MapGoalKind, { fill: string; ring: string }> = 
   help: { fill: '#ff5a4f', ring: '#ffffff' },
   ask: { fill: '#ffffff', ring: '#2f6fd6' },
   friend: { fill: '#dff0e0', ring: '#3c7a4b' },
+  game: { fill: '#f6e3c5', ring: '#b5431f' },
 };
 
 export const EMOJI_FONT = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';

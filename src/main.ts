@@ -22,6 +22,7 @@ import { TransitRide } from './systems/TransitRide';
 import { Jobs } from './systems/Jobs';
 import { MenuStage } from './systems/MenuStage';
 import { Multiplayer } from './systems/Multiplayer';
+import { Minigames } from './systems/Minigames';
 import { MiniMap } from './systems/MiniMap';
 import { WorldMap } from './systems/WorldMap';
 import { LoadingScreen } from './ui/LoadingScreen';
@@ -127,6 +128,9 @@ async function bootstrap(): Promise<void> {
     atmosphere.follow(target);
   });
 
+  // Standing still while a small game counts down comes before anything reads the keys.
+  let minigames: Minigames | null = null;
+  engine.addSystem({ frameStart: () => minigames?.hold() });
   // Order matters: world streams, player and vehicles move, then the camera follows.
   engine.addSystem(world);
   engine.addSystem(player);
@@ -154,6 +158,9 @@ async function bootstrap(): Promise<void> {
   engine.addSystem(alps);
   const racing = new Racing(engine, world, player, vehicles, cameraRig, cast);
   engine.addSystem(racing);
+  const games = new Minigames(engine, world, player, vehicles, cameraRig, cast, alps);
+  minigames = games;
+  engine.addSystem(games);
   // Web powers (found at the shrine in the city park): swinging, tricks, rescues.
   const webHero = new WebHero(engine, world, player, emergencies, cameraRig);
   engine.addSystem(webHero);
@@ -229,11 +236,12 @@ async function bootstrap(): Promise<void> {
   engine.addSystem(churches);
   // Points for driving tidily.
   const driveScore = new DriveScore(engine, world, player, traffic);
-  driveScore.free = () => racing.active || inCircuit(player.renderPosition.x, player.renderPosition.z);
+  driveScore.free = () => racing.active || games.active || inCircuit(player.renderPosition.x, player.renderPosition.z);
   engine.addSystem(driveScore);
   // The round mini map (compass button / O): your task and people who need you, on both maps.
   const miniMap = new MiniMap(engine, world, player, cameraRig, worldMap);
   miniMap.addSource(() => community.goals());
+  miniMap.addSource(() => games.goals());
   miniMap.addSource(() => jobs.goals());
   miniMap.addSource(() => quests.goals());
   miniMap.addSource(() => webHero.goals());
@@ -248,6 +256,7 @@ async function bootstrap(): Promise<void> {
   buddy.crowded = () => together.session.together && together.session.members.length > 1;
   buddy.across = () => alps.across();
   phone.buddy = buddy;
+  phone.games = games;
   pet.seatTaken = () => buddy.inCar || together.hasPassenger;
   engine.addSystem(buddy);
   worldMap.goals = () => miniMap.goals();
@@ -292,6 +301,7 @@ async function bootstrap(): Promise<void> {
   engine.save.register('jobs', jobs.saveProvider());
   engine.save.register('together', together.saveProvider());
   engine.save.register('driving', driveScore.saveProvider());
+  engine.save.register('games', games.saveProvider());
   engine.save.register('racing', racing.saveProvider());
   engine.save.register('buddy', buddy.saveProvider());
   engine.save.register('hero', webHero.saveProvider());

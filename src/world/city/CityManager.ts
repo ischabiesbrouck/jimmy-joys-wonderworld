@@ -14,6 +14,7 @@ import type { BoxSpec } from './Buildings';
 import { buildCircuit } from './Circuit';
 import type { CityLayout } from './CityLayout';
 import { CityMaterials } from './CityMaterials';
+import { buildGamesField } from './GamesField';
 import { type BareSpec, type SecretSpec, bareBounds, inBare } from './LandmarkKit';
 import { buildLandmark, lighthouse, type PoolSpec } from './Landmarks';
 import { buildPark } from './Parks';
@@ -88,7 +89,10 @@ export class CityManager {
       build: (area) => buildAirport(area.sectorFor((a.x0 + a.x1) / 2, (a.z0 + a.z1) / 2), area.out),
     });
     const c = CIRCUIT.zone;
-    this.areas.push({ key: 'circuit', x: (c.x0 + c.x1) / 2, z: (c.z0 + c.z1) / 2, radius: 300, build: (area) => buildCircuit(area.sectorFor, area.out) });
+    this.areas.push({ key: 'circuit', x: (c.x0 + c.x1) / 2, z: (c.z0 + c.z1) / 2, radius: 340, build: (area) => {
+      buildCircuit(area.sectorFor, area.out);
+      buildGamesField(area.sectorFor, area.out);
+    } });
     this.areas.push({ key: 'alps', x: ALPS.village.x, z: -2740, radius: 420, build: (area) => buildAlps(area.sectorFor, area.out, (x, z) => map.sample(x, z).height) });
     const coast = map.roads.highways.find((h) => h.id === 'coast')?.points;
     const end = coast?.[coast.length - 1];

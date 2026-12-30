@@ -205,7 +205,7 @@ export class MiniMap implements GameSystem {
     };
 
     const goals = this.goals();
-    const order = { ask: 0, help: 1, friend: 2, task: 3 };
+    const order = { game: 0, ask: 0, help: 1, friend: 2, task: 3 };
     goals.sort((a, b) => order[a.kind] - order[b.kind]);
     const hasTask = goals.some((g) => g.kind === 'task');
     let nearestAsk: MapGoal | null = null;
