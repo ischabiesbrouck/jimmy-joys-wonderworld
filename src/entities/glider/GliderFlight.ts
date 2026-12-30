@@ -12,8 +12,8 @@ export interface FlightEnv {
 /**
  * Paraglider flight model: a steady forward glide that turns toward where
  * the child steers (camera-relative), a gentle sink that speeds up when
- * diving or turning hard, and lift from thermals and from ridges the glider
- * flies toward. Deliberately forgiving: no stalls, no spins, no crashes.
+ * diving or turning hard. Thermals and rising ground slow the sink a little;
+ * circling in a thermal climbs, so you only go up when you mean to. Deliberately forgiving: no stalls, no spins, no crashes.
  */
 export class GliderFlight {
   active = false;
@@ -22,10 +22,13 @@ export class GliderFlight {
   /** Current lift (m/s) from thermals + ridges, for sparkles and the vario beep later. */
   lift = 0;
   private blockedFor = 0;
+  /** 0..1: how long and steadily you have been circling (only then does a thermal carry you up). */
+  private circling = 0;
 
   start(velocity: THREE.Vector3): void {
     this.active = true;
     this.blockedFor = 0;
+    this.circling = 0;
     this.turnRate = 0;
     // Opening the wing catches the fall.
     velocity.y = Math.max(velocity.y, -3);
@@ -60,14 +63,18 @@ export class GliderFlight {
     velocity.x += (Math.sin(newFacing) * speed - velocity.x) * k;
     velocity.z += (Math.cos(newFacing) * speed - velocity.z) * k;
 
-    // Lift: thermals, plus ridge lift when flying toward rising ground.
+    // Lift: thermals, plus ridge lift when flying toward rising ground. Eased in and out slowly: no roller coaster.
     const ground = Math.max(env.heightAt(center.x, center.z), env.waterLevel);
     const agl = center.y - ground;
     const aheadX = center.x + Math.sin(newFacing) * 25;
     const aheadZ = center.z + Math.cos(newFacing) * 25;
     const rise = (env.heightAt(aheadX, aheadZ) - env.heightAt(center.x, center.z)) / 25;
     const ridge = clamp(rise * 9, 0, GLIDER.maxRidgeLift) * (1 - smoothstep(35, 90, agl));
-    this.lift += (env.thermals.lift(center.x, center.z, agl) + ridge - this.lift) * dampFactor(1.5, dt);
+    this.circling += ((Math.abs(this.turnRate) > GLIDER.circleRate ? 1 : 0) - this.circling) * dampFactor(0.6, dt);
+    const thermal = env.thermals.lift(center.x, center.z, agl);
+    const straight = Math.min(thermal + ridge, GLIDER.floatLift);
+    const circle = Math.max(straight, Math.min(thermal, GLIDER.climbLift));
+    this.lift += (straight + (circle - straight) * this.circling - this.lift) * dampFactor(0.8 - 0.5 * this.circling, dt);
 
     const sink = (dive ? GLIDER.diveSink : GLIDER.trimSink) + Math.abs(this.turnRate) * GLIDER.turnSink;
     let targetVy = this.lift - sink;

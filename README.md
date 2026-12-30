@@ -72,7 +72,7 @@ What to know as a parent:
 - **Explore an 8 × 8 km island.** It has Wonder City, six towns (Maple, Dune, Seaside, Pinewood, Cactus Creek, Meadowbrook), an airport, forests, snowy mountains, a desert, beaches and a jungle island, all connected by highways. The **map** (M) shows everything; places you have visited can be reached in a flash. The round **mini map** (O or 🧭) sits in the bottom-right corner and turns with the camera (a little N marks north). It shows the streets around you and pins for your current task (yellow, pulsing), people who need help (red) and neighbours with a question (white). When the task is off the edge, an arrow on the rim points the way, with the distance. Tap it to open the big map, which shows the same pins.
 - **Move around:**
   - Run, sprint, skid, jump, double-jump with a somersault, climb ledges and roll.
-  - **Paraglide** from hills: golden sparkles show rising warm air.
+  - **Paraglide** from hills: golden sparkles show rising warm air. Fly circles in it to climb.
   - **Jetpack** (J): hold jump in the air to fly up, let go to drift down gently, hold Shift to fly faster. The fuel gauge empties while it fires and refills on the ground. It doesn't fire indoors.
   - Swim. Running tires you out; walk, sit on a **bench** (E) or eat a snack from your backpack to get your energy back.
 - **Drive and ride:** cars, bikes, boats, a helicopter and a plane are parked around the island (E).

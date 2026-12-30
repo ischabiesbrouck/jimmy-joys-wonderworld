@@ -30,7 +30,9 @@ export class GliderRig {
     if (dt <= 0) return;
     this.time += dt;
     // Opening springs out (a quick overshoot); closing folds away faster.
-    this.open = this.target > this.open ? Math.min(1, this.open + dt * 2.6) : Math.max(0, this.open - dt * 4);
+    // (Fully open it stays put: stepping back from the target would make the wing pump up and down.)
+    if (this.open < this.target) this.open = Math.min(this.target, this.open + dt * 2.6);
+    else if (this.open > this.target) this.open = Math.max(this.target, this.open - dt * 4);
     this.root.visible = this.open > 0.01;
     if (!this.root.visible) return;
     const u = this.open;

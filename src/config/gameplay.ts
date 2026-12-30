@@ -75,7 +75,12 @@ export const GLIDER = {
   diveSink: 4.2,
   turnSink: 0.7,
   maxTurnRate: 0.85,
-  maxRidgeLift: 2.6,
+  maxRidgeLift: 0.7,
+  /** Flying straight through rising air only slows the sink by this much (m/s), so the flight stays level. */
+  floatLift: 0.7,
+  /** Circling in a thermal climbs: the most lift it gives (m/s), and the turn rate (rad/s) that counts as circling. */
+  climbLift: 3.8,
+  circleRate: 0.4,
   /** Soft altitude ceiling (m above sea level). */
   ceiling: 330,
   /** Falling faster than this, one jump press opens the glider straight away. */
