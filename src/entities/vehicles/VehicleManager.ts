@@ -96,6 +96,8 @@ export class VehicleManager implements GameSystem {
   private readonly parked: number;
   /** The car you ordered from the dealer (one at a time). */
   private delivered: Vehicle | null = null;
+  /** Cars you may use for a race or a mission; they go back afterwards. */
+  private readonly loans = new Set<Vehicle>();
   private smokeTimer = 0;
   /** The vehicle being climbed into (walking to its door / hopping in). */
   private boarding: Vehicle | null = null;
@@ -267,6 +269,39 @@ export class VehicleManager implements GameSystem {
     this.vehicles.push(vehicle);
     this.delivered = vehicle;
     return vehicle;
+  }
+
+  /** A car that is only yours for a race or a mission. */
+  loan(id: CarModelId, paint: number, feet: THREE.Vector3, facing: number, tune: Partial<VehicleSpec> = {}): Vehicle {
+    const def = CAR_MODELS.find((m) => m.id === id) ?? CAR_MODELS[0]!;
+    const spec: VehicleSpec = { ...SPECS.car, maxSpeed: def.maxSpeed, accel: def.accel, turnRate: def.turnRate, half: def.half, cameraDistance: def.cameraDistance, offroad: def.offroad, ...tune };
+    const vehicle = new Vehicle(this.engine, spec, buildDealerCar(this.engine.assets, id, paint), feet, facing, this.vehicleWorld);
+    vehicle.look = { id, paint };
+    vehicle.onBump = (pos, strength) => this.engine.events.emit('vehicle:bump', { x: pos.x, y: pos.y, z: pos.z, strength });
+    vehicle.onDamage = () => this.damaged(vehicle);
+    this.vehicles.push(vehicle);
+    this.loans.add(vehicle);
+    return vehicle;
+  }
+
+  /** Hand it back (you're put on your feet beside it first, if you're still in it). */
+  giveUp(vehicle: Vehicle): void {
+    if (!this.loans.delete(vehicle)) return;
+    if (this.boarding === vehicle) this.boarding = null;
+    if (this.player.driving === vehicle) this.exit(vehicle);
+    this.closing = this.closing.filter((c) => c.v !== vehicle);
+    this.vehicles.splice(this.vehicles.indexOf(vehicle), 1);
+    vehicle.dispose();
+  }
+
+  /** Straight behind the wheel, without walking round to the door (the start of a race). */
+  takeSeat(vehicle: Vehicle): void {
+    if (this.player.driving === vehicle) return;
+    if (this.player.driving) this.exit(this.player.driving);
+    vehicle.occupied = true;
+    this.player.enterVehicle(vehicle);
+    this.onDriverChange(vehicle);
+    this.engine.events.emit('vehicle:enter', { kind: vehicle.spec.kind });
   }
 
   private spawn(kind: VehicleKind, x: number, y: number, z: number, facing: number, colorIndex: number): void {

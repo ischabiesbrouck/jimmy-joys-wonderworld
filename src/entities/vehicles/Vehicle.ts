@@ -277,6 +277,11 @@ export class Vehicle implements CameraTarget {
   giveBack(ground: THREE.Vector3Like, facing: number): void {
     this.lent = false;
     this.collider.setEnabled(true);
+    this.place(ground, facing);
+  }
+
+  /** Put it down somewhere else, standing still. */
+  place(ground: THREE.Vector3Like, facing: number): void {
     this.curr.set(ground.x, ground.y + this.spec.half.y + 0.02, ground.z);
     this.prev.copy(this.curr);
     this.renderPosition.copy(this.curr);

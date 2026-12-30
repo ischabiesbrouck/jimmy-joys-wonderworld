@@ -3,5 +3,22 @@
   "liftRiding": "Je rijdt mee",
   "phoneBuddy": "Samen op pad",
   "buddyComes": "gaat met je mee!",
-  "buddyGoes": "gaat naar huis. Bel maar als je weer samen op pad wilt."
+  "buddyGoes": "gaat naar huis. Bel maar als je weer samen op pad wilt.",
+  "driveSpeed": "Iets te hard",
+  "driveRed": "Dat was rood",
+  "driveBump": "Oeps, een botsing",
+  "driveRoad": "Terug naar de weg",
+  "driveSide": "Rechts rijden",
+  "driveWaited": "Netjes gewacht, 3 punten",
+  "driveRank0": "Beginner",
+  "driveRank1": "Nette rijder",
+  "driveRank2": "Goede chauffeur",
+  "driveRank3": "Topchauffeur",
+  "driveRank4": "Wegkampioen",
+  "moneyTidy": "Netjes gereden",
+  "buddyFast": "Rustig aan!",
+  "buddyRed": "Dat was rood!",
+  "buddyBump": "Oei! Gaat het?",
+  "buddySide": "Rechts houden!",
+  "buddyGood": "Lekker rustig gereden"
 }

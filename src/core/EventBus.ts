@@ -163,6 +163,9 @@ export interface GameEvents {
   'vehicle:exit': { kind: string };
   /** A soft, harmless bump (stars pop out). */
   'vehicle:bump': { x: number; y: number; z: number; strength: number };
+  /** Tidy driving: something you did well or not so well, and every hundred points. */
+  'drive:tidy': { kind: 'speed' | 'red' | 'bump' | 'road' | 'side' | 'waited' | 'rank' };
+  'drive:points': { points: number };
   /** A short, friendly notice (icon + translated text) shown at the top of the screen. */
   'ui:toast': { icon: IconName; text: StringKey };
   /** About once a second: time of day and weather for the HUD. */

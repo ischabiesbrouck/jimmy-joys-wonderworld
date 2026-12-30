@@ -51,6 +51,11 @@ export class Buddy implements GameSystem {
       engine.events.on('player:wave', () => this.animator?.wave(2)),
       engine.events.on('quest:done', () => this.animator?.cheer()),
       engine.events.on('player:dance', () => this.animator?.dance(10)),
+      engine.events.on('drive:tidy', ({ kind }) => {
+        const line = { speed: 'buddyFast', red: 'buddyRed', bump: 'buddyBump', side: 'buddySide', road: null, waited: 'buddyGood', rank: 'buddyGood' } as const;
+        const key = line[kind];
+        if (key && this.inCar) this.say(engine.i18n.t(key), 2.4);
+      }),
     ];
   }
 

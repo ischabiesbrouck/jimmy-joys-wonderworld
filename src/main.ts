@@ -1,5 +1,6 @@
 import './ui/styles.css';
 import './ui/overlays.css';
+import './ui/adventure.css';
 import { CameraRig } from './core/CameraRig';
 import { Engine } from './core/Engine';
 import { I18n } from './core/I18n';
@@ -44,6 +45,7 @@ import { Portals } from './systems/Portals';
 import { RevolvingDoors } from './systems/RevolvingDoors';
 import { Traffic } from './systems/Traffic';
 import { BumpStars } from './effects/BumpStars';
+import { DriveScore } from './systems/DriveScore';
 import { DustPuffs } from './effects/DustPuffs';
 import { ThermalSparkles } from './effects/ThermalSparkles';
 import { registerGliderAssets } from './entities/glider/GliderModel';
@@ -213,6 +215,9 @@ async function bootstrap(): Promise<void> {
   // The five real churches: visits (a quest) and each church's guide ("museum of God").
   const churches = new Churches(engine);
   engine.addSystem(churches);
+  // Points for driving tidily.
+  const driveScore = new DriveScore(engine, world, player, traffic);
+  engine.addSystem(driveScore);
   // The round mini map (compass button / O): your task and people who need you, on both maps.
   const miniMap = new MiniMap(engine, world, player, cameraRig, worldMap);
   miniMap.addSource(() => community.goals());
@@ -271,6 +276,7 @@ async function bootstrap(): Promise<void> {
   engine.save.register('quests', quests.saveProvider());
   engine.save.register('jobs', jobs.saveProvider());
   engine.save.register('together', together.saveProvider());
+  engine.save.register('driving', driveScore.saveProvider());
   engine.save.register('buddy', buddy.saveProvider());
   engine.save.register('hero', webHero.saveProvider());
   engine.save.register('community', community.saveProvider());
