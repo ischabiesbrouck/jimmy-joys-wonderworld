@@ -7,6 +7,7 @@ import { CityLayout } from '../../world/city/CityLayout';
 import type { RoadNetwork } from '../../world/roads/RoadNetwork';
 import type { MapBaker } from './MapBaker';
 import { drawGoalPin, type MapGoal } from './MapGoals';
+import { drawSights } from './MapSights';
 
 export interface MapMarker {
   place: Place;
@@ -137,6 +138,7 @@ export class MapView {
       hw.points.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.z) : ctx.lineTo(p.x, p.z)));
       ctx.stroke();
     }
+    drawSights(ctx, px);
     const r = AIRPORT.runway;
     ctx.fillStyle = '#5a6068';
     ctx.fillRect(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0);

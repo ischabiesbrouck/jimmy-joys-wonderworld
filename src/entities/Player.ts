@@ -503,6 +503,10 @@ export class Player implements GameSystem, CameraTarget {
     return this.mode === 'gliding' || this.swing ? 1 : this.jetFlying ? 0.7 : this.sprinting ? 0.3 : 0;
   }
 
+  get cameraClearance(): number {
+    return this.sled.on ? 2.4 : 0.4;
+  }
+
   /** While gliding, swinging or jetting the camera swings in behind quickly so the view ahead stays clear. */
   get cameraFollowFast(): boolean {
     return this.mode === 'gliding' || this.jetFlying || this.sled.on || this.swing !== null;
@@ -1066,7 +1070,7 @@ export class Player implements GameSystem, CameraTarget {
   /** How much snow lies under our feet (0..1); none indoors. */
   private snowHere(): number {
     if (this.indoors) return 0;
-    if (snowCover.value > 0.6 || this.curr.y < 60) return snowCover.value;
+    if (snowCover.value > 0.6 || this.curr.y < 30) return snowCover.value;
     return this.world.isSnowPeak(this.curr.x, this.curr.z) ? 1 : snowCover.value;
   }
 
@@ -1085,6 +1089,23 @@ export class Player implements GameSystem, CameraTarget {
       return;
     }
     this.setSled(true);
+  }
+
+  /** Enough snow here to go sledging? */
+  get onSnow(): boolean {
+    return this.snowHere() >= SLED.minSnow;
+  }
+
+  /** On or off the sledge, wherever you are. */
+  setSledding(on: boolean): void {
+    this.setSled(on);
+  }
+
+  /** Forget about climbing in or out, or walking somewhere by yourself. */
+  halt(): void {
+    this.board = null;
+    this.autoWalk = null;
+    this.collider.setEnabled(true);
   }
 
   private setSled(on: boolean): void {

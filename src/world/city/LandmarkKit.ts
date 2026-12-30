@@ -84,6 +84,12 @@ export function poiRing(out: LandmarkOutput, kind: PoiKind, x: number, y: number
   }
 }
 
+/** A solid standing at an angle: `w` wide (its own x), `d` deep (its own z), from `y0` to `y1`. */
+export function turnedSolid(out: LandmarkOutput, x: number, z: number, w: number, d: number, y0: number, y1: number, yaw: number): void {
+  const [c, s] = [Math.abs(Math.cos(yaw)), Math.abs(Math.sin(yaw))];
+  out.boxes.push({ x, y: (y0 + y1) / 2, z, hx: (w * c + d * s) / 2, hy: (y1 - y0) / 2, hz: (w * s + d * c) / 2, turned: { hx: w / 2, hz: d / 2, yaw } });
+}
+
 /** Record an axis-aligned solid for physics. */
 export function solid(out: LandmarkOutput, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): void {
   out.boxes.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hy: (y1 - y0) / 2, hz: (z1 - z0) / 2 });

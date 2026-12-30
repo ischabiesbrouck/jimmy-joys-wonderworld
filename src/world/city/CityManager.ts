@@ -1,13 +1,17 @@
 import * as THREE from 'three';
 import { CITY } from '../../config/city';
+import { ALPS } from '../../config/alps';
+import { CIRCUIT } from '../../config/circuit';
 import { AIRPORT, SITES } from '../../config/sites';
 import { WORLD } from '../../config/world';
 import type { Engine } from '../../core/Engine';
 import { Random } from '../../core/Random';
 import type { BiomeMap } from '../BiomeMap';
 import { buildAirport } from './Airport';
+import { buildAlps } from './Alps';
 import { buildBlock } from './Blocks';
 import type { BoxSpec } from './Buildings';
+import { buildCircuit } from './Circuit';
 import type { CityLayout } from './CityLayout';
 import { CityMaterials } from './CityMaterials';
 import { type BareSpec, type SecretSpec, bareBounds, inBare } from './LandmarkKit';
@@ -83,6 +87,9 @@ export class CityManager {
       radius: (a.x1 - a.x0) / 2,
       build: (area) => buildAirport(area.sectorFor((a.x0 + a.x1) / 2, (a.z0 + a.z1) / 2), area.out),
     });
+    const c = CIRCUIT.zone;
+    this.areas.push({ key: 'circuit', x: (c.x0 + c.x1) / 2, z: (c.z0 + c.z1) / 2, radius: 300, build: (area) => buildCircuit(area.sectorFor, area.out) });
+    this.areas.push({ key: 'alps', x: ALPS.village.x, z: -2740, radius: 420, build: (area) => buildAlps(area.sectorFor, area.out, (x, z) => map.sample(x, z).height) });
     const coast = map.roads.highways.find((h) => h.id === 'coast')?.points;
     const end = coast?.[coast.length - 1];
     if (end) {
@@ -193,7 +200,13 @@ export class CityManager {
   isInsideSolid(x: number, y: number, z: number): boolean {
     let inside = false;
     this.forEachBoxNear(x, z, 0.5, (_, b) => {
-      if (Math.abs(x - b.x) < b.hx && Math.abs(z - b.z) < b.hz && y > b.y - b.hy + 0.3 && y < b.y + b.hy - 0.05) inside = true;
+      if (Math.abs(x - b.x) >= b.hx || Math.abs(z - b.z) >= b.hz || y <= b.y - b.hy + 0.3 || y >= b.y + b.hy - 0.05) return;
+      const t = b.turned;
+      if (t) {
+        const [c, s] = [Math.cos(t.yaw), Math.sin(t.yaw)];
+        if (Math.abs((x - b.x) * c - (z - b.z) * s) >= t.hx || Math.abs((x - b.x) * s + (z - b.z) * c) >= t.hz) return;
+      }
+      inside = true;
     });
     return inside;
   }

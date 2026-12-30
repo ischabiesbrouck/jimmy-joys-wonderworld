@@ -314,6 +314,24 @@ export class Sfx {
     if (out) tone(this.a, out, { type: 'triangle', f0: up ? 1320 : 990, f1: up ? 1500 : 800, dur: 0.08, peak: 0.07 });
   }
 
+  /** Races and small games: counting down, off you go, well done, a pity, won, or one of the bells. */
+  play(kind: 'tick' | 'go' | 'good' | 'bad' | 'win' | 'note', note = 0): void {
+    const out = this.a.out('ui', undefined, 'play', 6);
+    if (!out) return;
+    if (kind === 'tick') tone(this.a, out, { type: 'triangle', f0: 660, dur: 0.16, peak: 0.12 });
+    else if (kind === 'go') tone(this.a, out, { type: 'triangle', f0: 1320, dur: 0.5, peak: 0.14 });
+    else if (kind === 'bad') tone(this.a, out, { type: 'triangle', f0: 260, f1: 180, dur: 0.3, peak: 0.12 });
+    else if (kind === 'note') pluck(this.a, out, hz([72, 76, 79, 84][note] ?? 72), 0, 0.22, 1.1);
+    else (kind === 'win' ? [72, 76, 79, 84, 79, 84] : [79, 84]).forEach((n, i) => pluck(this.a, out, hz(n), i * 0.1, 0.15, 0.6));
+  }
+
+  /** A church bell: a low hum with the overtones a bell has. */
+  churchBell(at: Spot): void {
+    const out = this.a.out('sfx', at, 'bell', 4);
+    if (!out) return;
+    for (const [ratio, peak, dur] of [[0.5, 0.16, 3.2], [1, 0.3, 2.6], [1.2, 0.16, 1.8], [1.5, 0.1, 1.4], [2, 0.18, 1.2], [2.7, 0.06, 0.7]] as const) tone(this.a, out, { f0: 392 * ratio, dur, peak, attack: 0.004 });
+  }
+
   /** Picking up a coin: a bright two-note "ka-ching" (a bigger sparkle for a stack). */
   coin(big: boolean): void {
     const out = this.a.out('ui', undefined, 'coin', 3);

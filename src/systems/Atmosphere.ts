@@ -189,6 +189,12 @@ export class Atmosphere implements GameSystem {
     const falling = Math.max(w.rain, w.hail, w.snow);
     fog.near = lerp(lerp(170, 90, falling), 25, w.fog) + altitude * 0.9;
     fog.far = lerp(lerp(420, 320, falling), 170, w.fog) + altitude * 2.2;
+    // Among the high mountains on a clear day you see from peak to peak (the far range takes over where the ground ends).
+    const among = smoothstep(-1250, -1900, cam.z) * (1 - w.fog) * (1 - falling);
+    fog.near = lerp(fog.near, 130, among);
+    fog.far = lerp(fog.far, Math.max(fog.far, 2200), among);
+
+    this.world.farMountains.update(this.fogColor, day > 0.5 ? sd : this.moonDir, day > 0.5 ? g.sun : g.moon, g.hemi, lerp(Math.min(fog.far * 0.82, 330), 376, among), (1 - w.fog) * (1 - 0.55 * falling), among);
 
     // Sky layers.
     const cu = this.clouds.uniforms;

@@ -42,6 +42,8 @@ export class HUD implements GameSystem {
   private readonly stamina: HTMLDivElement;
   private readonly staminaFill: HTMLDivElement;
   /** Where the energy value comes from (set by main once the explorer exists). */
+  /** Snow under your feet, whatever the weather (high in the mountains). */
+  snowy: () => boolean = () => false;
   energy: (() => { value: number; tired: boolean }) | null = null;
   private readonly fuelBar: HTMLDivElement;
   private readonly fuelFill: HTMLDivElement;
@@ -237,7 +239,7 @@ export class HUD implements GameSystem {
     this.fuelBar.classList.toggle('is-tired', fuel !== null && fuel < 0.2);
     if (fuel !== null) this.fuelFill.style.width = `${Math.round(fuel * 100)}%`;
     this.jetButton.setAttribute('aria-pressed', String(fuel !== null));
-    this.sledButton.hidden = snowCover.value < SLED.minSnow && this.sledButton.getAttribute('aria-pressed') !== 'true';
+    this.sledButton.hidden = snowCover.value < SLED.minSnow && !this.snowy() && this.sledButton.getAttribute('aria-pressed') !== 'true';
     const car = this.carHealth?.() ?? null;
     this.carBar.classList.toggle('is-visible', car !== null);
     if (car !== null) {

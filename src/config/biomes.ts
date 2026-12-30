@@ -132,7 +132,7 @@ export const VEGETATION_COLLIDERS: readonly (ColliderSpec | undefined)[] = VEGET
 
 /** Terrain colors that don't belong to a single biome. */
 export const TERRAIN_COLORS = {
-  rock: 0x9aa1ab,
+  rock: 0x9f9f9d,
   redRock: 0xcf7648,
   snow: 0xf4f8ff,
   seabed: 0xdcc58f,

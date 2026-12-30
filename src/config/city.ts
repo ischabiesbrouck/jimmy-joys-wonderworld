@@ -82,6 +82,22 @@ export const LANDMARK_BLOCKS: Record<Exclude<LandmarkId, TownLandmarkId>, readon
 /** In the other towns, the portal tower stands on this block (just north of the green). */
 export const TOWN_PORTAL_BLOCK = [0, -1] as const;
 
+/** Rounds the corners of a winding road (Catmull-Rom through the points). */
+function winding(p: ReadonlyArray<readonly [number, number]>): Array<readonly [number, number]> {
+  const out: Array<readonly [number, number]> = [];
+  for (let i = 0; i + 1 < p.length; i++) {
+    const [a, b, c, d] = [p[Math.max(0, i - 1)]!, p[i]!, p[i + 1]!, p[Math.min(p.length - 1, i + 2)]!];
+    const parts = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / 8));
+    for (let k = 0; k < parts; k++) {
+      const t = k / parts;
+      const f = (n: 0 | 1): number => 0.5 * (2 * b[n] + (c[n] - a[n]) * t + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * t * t + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * t * t * t);
+      out.push([f(0), f(1)]);
+    }
+  }
+  out.push(p[p.length - 1]!);
+  return out;
+}
+
 /**
  * Highway control points (x, z). Routes start/end on the edge streets of
  * settlements so they join the street grids.
@@ -108,6 +124,15 @@ export const HIGHWAYS: ReadonlyArray<{ id: string; points: ReadonlyArray<readonl
   { id: 'themepark', points: [[-120, 446], [-120, 520], [-300, 600], [-470, 660], [-540, 685], [-556, 685]] },
   // Wonder City (north-east exit) → Meadowbrook (farm town).
   { id: 'meadow', points: [[120, -446], [120, -520], [400, -700], [800, -900], [900, -1000], [944, -1010]] },
+  // Wonder City (south) → the race track's paddock.
+  { id: 'circuit', points: winding([[40, 446], [40, 520], [110, 640], [180, 780], [220, 880], [262, 932], [300, 940]]) },
+  // On from the end of the mountain road: past the village and up the hairpin bends to the viewpoint.
+  {
+    id: 'pass',
+    points: winding([
+      [0, -2300], [30, -2390], [10, -2450], [0, -2490], [-44, -2506], [-100, -2528], [-170, -2545], [-250, -2578], [-288, -2624], [-250, -2664], [-180, -2676], [-122, -2706], [-146, -2750], [-220, -2766], [-312, -2776],
+    ]),
+  },
 ];
 
 /** Flat, vegetation-free apron for the harbor quay (between the east street and the bay). */

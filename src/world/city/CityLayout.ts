@@ -1,4 +1,5 @@
 import { CITY, LANDMARK_BLOCKS, type LandmarkId, TOWN_PORTAL_BLOCK } from '../../config/city';
+import { circuitGround, inCircuit } from '../../config/circuit';
 import { AIRPORT, type CitySite, onThemeParkPath, SITES, THEMEPARK } from '../../config/sites';
 import { Random } from '../../core/Random';
 
@@ -116,6 +117,7 @@ export class CityLayout {
   groundAt(x: number, z: number): GroundKind {
     if (inside(AIRPORT.zone, x, z)) return airportGround(x, z);
     if (inside(THEMEPARK.zone, x, z)) return onThemeParkPath(x, z) ? 'paved' : 'grass';
+    if (inCircuit(x, z)) return circuitGround(x, z);
     const s = this.siteAt(x, z);
     const site = SITES[s];
     if (!site) return 'none';

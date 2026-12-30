@@ -1,6 +1,7 @@
 import './ui/styles.css';
 import './ui/overlays.css';
 import './ui/adventure.css';
+import { inCircuit } from './config/circuit';
 import { CameraRig } from './core/CameraRig';
 import { Engine } from './core/Engine';
 import { I18n } from './core/I18n';
@@ -11,6 +12,7 @@ import { Bursts } from './effects/Bursts';
 import { SoundSystem } from './systems/SoundSystem';
 import { AirportLife } from './systems/AirportLife';
 import { AirTraffic } from './systems/AirTraffic';
+import { AlpsLife } from './systems/AlpsLife';
 import { Backpack } from './systems/Backpack';
 import { Birds } from './systems/Birds';
 import { Buddy } from './systems/Buddy';
@@ -38,7 +40,9 @@ import { ThemePark } from './systems/ThemePark';
 import { FirstPersonView } from './systems/FirstPersonView';
 import { HomeDecor } from './systems/HomeDecor';
 import { Pet } from './systems/Pet';
+import { Cast } from './systems/play/Cast';
 import { Quests } from './systems/Quests';
+import { Racing } from './systems/Racing';
 import { WebHero } from './systems/WebHero';
 import { StreetTalk } from './systems/StreetTalk';
 import { Portals } from './systems/Portals';
@@ -144,6 +148,12 @@ async function bootstrap(): Promise<void> {
   // The fun park moves riders before the camera follows them.
   const themePark = new ThemePark(engine, world, player, cameraRig);
   engine.addSystem(themePark);
+  // The cable car in the mountains and the races on the track, too.
+  const cast = new Cast(engine, world, player);
+  const alps = new AlpsLife(engine, world, player, cameraRig);
+  engine.addSystem(alps);
+  const racing = new Racing(engine, world, player, vehicles, cameraRig, cast);
+  engine.addSystem(racing);
   // Web powers (found at the shrine in the city park): swinging, tricks, rescues.
   const webHero = new WebHero(engine, world, player, emergencies, cameraRig);
   engine.addSystem(webHero);
@@ -152,6 +162,8 @@ async function bootstrap(): Promise<void> {
   // Friends you play with move before the camera too (you may be sitting in their car).
   let multiplayer: Multiplayer | null = null;
   engine.addSystem({ update: (dt) => multiplayer?.beforeCamera(dt) });
+  // People with a name and a part to play.
+  engine.addSystem(cast);
   // First person: hides your head, builds the cockpit and supplies the eyes, just before the camera moves.
   engine.addSystem(new FirstPersonView(engine, player, cameraRig));
   engine.addSystem(cameraRig);
@@ -217,6 +229,7 @@ async function bootstrap(): Promise<void> {
   engine.addSystem(churches);
   // Points for driving tidily.
   const driveScore = new DriveScore(engine, world, player, traffic);
+  driveScore.free = () => racing.active || inCircuit(player.renderPosition.x, player.renderPosition.z);
   engine.addSystem(driveScore);
   // The round mini map (compass button / O): your task and people who need you, on both maps.
   const miniMap = new MiniMap(engine, world, player, cameraRig, worldMap);
@@ -233,6 +246,7 @@ async function bootstrap(): Promise<void> {
   // Jimmy or Joy, whichever you're not: comes along when you ask.
   const buddy = new Buddy(engine, player);
   buddy.crowded = () => together.session.together && together.session.members.length > 1;
+  buddy.across = () => alps.across();
   phone.buddy = buddy;
   pet.seatTaken = () => buddy.inCar || together.hasPassenger;
   engine.addSystem(buddy);
@@ -240,6 +254,7 @@ async function bootstrap(): Promise<void> {
   engine.addSystem(miniMap);
   const hud = new HUD(engine);
   hud.energy = () => ({ value: player.actions.stamina, tired: player.actions.tired });
+  hud.snowy = () => player.onSnow;
   hud.fuel = () => (player.jetpack.equipped ? player.jetpack.fuel : null);
   hud.carHealth = () => (player.driving?.spec.kind === 'car' ? player.driving.health : null);
   engine.addSystem(hud);
@@ -277,6 +292,7 @@ async function bootstrap(): Promise<void> {
   engine.save.register('jobs', jobs.saveProvider());
   engine.save.register('together', together.saveProvider());
   engine.save.register('driving', driveScore.saveProvider());
+  engine.save.register('racing', racing.saveProvider());
   engine.save.register('buddy', buddy.saveProvider());
   engine.save.register('hero', webHero.saveProvider());
   engine.save.register('community', community.saveProvider());

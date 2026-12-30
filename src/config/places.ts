@@ -1,6 +1,8 @@
 import type { StringKey } from '../core/I18n';
 import type { IconName } from '../ui/icons';
+import { ALPS, VILLAGE } from './alps';
 import { CHURCHES } from './churches';
+import { CIRCUIT } from './circuit';
 import { CITY, LANDMARK_BLOCKS } from './city';
 import { AIRPORT, SITES, THEMEPARK } from './sites';
 
@@ -49,8 +51,12 @@ export const PLACES: readonly Place[] = [
   ...CHURCHES.map((c): Place => ({ id: `church:${c.id}`, name: c.name, icon: 'pin', x: lm(c.id)[0] + ALONG, z: lm(c.id)[1] + RING, radius: 45, kind: 'landmark', emoji: c.emoji })),
   { id: 'recycling', name: 'placeRecycling', icon: 'pin', x: lm('wasteCenter')[0] + ALONG, z: lm('wasteCenter')[1] + RING, radius: 45, kind: 'landmark', emoji: '♻️' },
   { id: 'themepark', name: 'placeThemePark', icon: 'coaster', x: THEMEPARK.gate.x + 8, z: THEMEPARK.gate.z, radius: 90, kind: 'landmark', emoji: '🎢' },
+  { id: 'circuit', name: 'placeCircuit', icon: 'car', x: CIRCUIT.desk.x - 6, z: CIRCUIT.desk.z + 5, radius: 130, kind: 'landmark', emoji: '🏁' },
   { id: 'harbor', name: 'placeHarbor', icon: 'pin', x: 480, z: 0, radius: 55, kind: 'landmark', emoji: '⚓' },
   { id: 'airport', name: 'placeAirport', icon: 'plane', x: (AIRPORT.terminal.x0 + AIRPORT.terminal.x1) / 2, z: AIRPORT.terminal.z0 - 8, radius: 120, kind: 'landmark', emoji: '✈️' },
   { id: 'lighthouse', name: 'placeLighthouse', icon: 'pin', x: 2390, z: -1188, radius: 60, kind: 'nature', emoji: '🗼' },
+  { id: 'alps', name: 'placeAlps', icon: 'pin', x: VILLAGE.square.x + 6, z: VILLAGE.square.z + 6, radius: 75, kind: 'nature', emoji: '🏔️' },
+  { id: 'viewpoint', name: 'placeViewpoint', icon: 'look', x: ALPS.viewpoint.x + 4, z: ALPS.viewpoint.z + 4, radius: 30, kind: 'nature', emoji: '🔭' },
+  { id: 'summit', name: 'placeSummit', icon: 'pin', x: ALPS.summit.x, z: ALPS.summit.z + 5, radius: 28, kind: 'nature', emoji: '🗻' },
   { id: 'peak', name: 'placeMountains', icon: 'pin', x: -480, z: -1640, radius: 90, kind: 'nature', emoji: '⛰️' },
 ];

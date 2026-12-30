@@ -85,3 +85,60 @@
 .drive.is-fault .drive__note {
   background: var(--ui-low);
 }
+
+/* ---------- Races, small games and tasks: a few figures at the top ---------- */
+
+.play-card {
+  position: absolute;
+  top: calc(var(--info-top) + 62px);
+  left: 50%;
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.play-card__cell {
+  display: grid;
+  gap: 1px;
+  min-width: 76px;
+  padding: 7px 14px;
+}
+
+.play-card__cell + .play-card__cell {
+  border-left: 1px solid var(--line);
+}
+
+.play-card__cell span {
+  color: var(--ui-muted);
+  font-size: 14px;
+}
+
+.play-card__cell b {
+  font-size: 21px;
+  line-height: 1.15;
+}
+
+.play-card__cell.is-low b {
+  color: var(--ui-low);
+}
+
+/* Notices move down while a card is up. */
+.has-play-card .toast,
+.has-play-card .quest-banner {
+  top: calc(var(--info-top) + 128px);
+}
+
+.has-play-card .toast--together {
+  top: calc(var(--info-top) + 184px);
+}
+
+.play-pop {
+  top: 30%;
+  font-size: 34px;
+}

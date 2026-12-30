@@ -7,6 +7,7 @@ import type { WorldQuery } from '../core/WorldQuery';
 import { BiomeMap, createSample } from './BiomeMap';
 import { ChunkManager } from './ChunkManager';
 import { CityManager } from './city/CityManager';
+import { FarMountains } from './FarMountains';
 import { GrassField } from './Grass';
 import { PropColliders } from './PropColliders';
 import { TerrainWorkerPool } from './TerrainWorkerPool';
@@ -35,6 +36,8 @@ export class WorldGenerator implements GameSystem, WorldQuery {
   private readonly grass: GrassField;
   private readonly props: PropColliders;
   private readonly water: Water;
+  /** The mountain range on the horizon. */
+  readonly farMountains: FarMountains;
   private readonly group = new THREE.Group();
   private readonly boundary: Collider[] = [];
   private readonly sample = createSample();
@@ -63,6 +66,7 @@ export class WorldGenerator implements GameSystem, WorldQuery {
     }, (x, z, radius) => this.city.noGrassNear(x, z, radius));
     this.water = new Water(this.group, this.waterLevel);
     this.city = new CityManager(engine, this.map);
+    this.farMountains = new FarMountains(this.group, this.map);
     this.buildBoundary();
 
     if (import.meta.env.DEV) {
@@ -111,7 +115,7 @@ export class WorldGenerator implements GameSystem, WorldQuery {
   }
 
   isSnowPeak(x: number, z: number): boolean {
-    return this.heightAt(x, z) > 70 && this.biomeAt(x, z) === 'mountains';
+    return (this.heightAt(x, z) > 70 && this.biomeAt(x, z) === 'mountains') || this.map.sample(x, z, this.sample).piste > 0.4;
   }
 
   /** Dominant biome key at a point. */
@@ -155,6 +159,7 @@ export class WorldGenerator implements GameSystem, WorldQuery {
     this.vegetation.dispose();
     this.grass.dispose();
     this.water.dispose();
+    this.farMountains.dispose();
     this.city.dispose();
     this.pool.dispose();
     for (const collider of this.boundary) this.engine.physics.removeCollider(collider);

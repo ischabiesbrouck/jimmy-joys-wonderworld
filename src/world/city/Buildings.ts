@@ -38,6 +38,8 @@ export interface BoxSpec {
   hx: number;
   hy: number;
   hz: number;
+  /** Standing at an angle: its real half sizes and heading (hx and hz above are the box round it). */
+  turned?: { hx: number; hz: number; yaw: number };
 }
 
 /** A rectangular lot; `front` is the side facing the street. */

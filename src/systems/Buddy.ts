@@ -25,8 +25,11 @@ const LOST = 26;
 export class Buddy implements GameSystem {
   /** Playing with real friends: then the seats are for them. */
   crowded: (() => boolean) | null = null;
+  /** A seat across from you (in the cable car). */
+  across: (() => { at: THREE.Vector3; turn: THREE.Quaternion } | null) | null = null;
   private readonly engine: Engine;
   private readonly player: Player;
+  private wasBeside = false;
   private figures: AvatarFigures | null = null;
   private animator: AvatarAnimator | null = null;
   private wanted = false;
@@ -124,8 +127,26 @@ export class Buddy implements GameSystem {
       this.from.copy(this.pos);
       if (!v) this.place();
     }
+    const across = this.across?.() ?? null;
     if (v) this.sit(dt, v);
-    else this.walk(dt);
+    else if (across || player.sled.on) {
+      // In the cabin on the other bench; on the sledge behind you.
+      body.visible = true;
+      if (across) {
+        body.position.copy(across.at);
+        body.quaternion.copy(across.turn);
+      } else {
+        body.quaternion.copy(player.mesh.quaternion);
+        body.position.set(0, 0.03, -0.42).applyQuaternion(body.quaternion).add(player.mesh.position);
+      }
+      body.scale.setScalar(1);
+      animator.update(dt, across ? 'sit' : 'sled', across ? 0 : player.cameraBoost, 0);
+      this.wasBeside = true;
+    } else {
+      if (this.wasBeside) this.place();
+      this.wasBeside = false;
+      this.walk(dt);
+    }
     this.bubbles.update(dt, (_, out) => {
       out.copy(body.position).y += v ? 1.35 : 1.45;
       return body.visible;

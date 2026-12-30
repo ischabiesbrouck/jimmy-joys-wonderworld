@@ -1,5 +1,6 @@
 import { createNoise2D, type NoiseFunction2D } from 'simplex-noise';
 import { BIOME_COUNT, Biome } from '../config/biomes';
+import { ALPS, LAKE_RADIUS, PEAKS, PISTE, TERRACES } from '../config/alps';
 import { CITY, HARBOR_ZONE } from '../config/city';
 import { SITES } from '../config/sites';
 import { urbanWeight } from './Urban';
@@ -16,13 +17,21 @@ export interface BiomeSample {
   river: number;
   /** 0..1 how strongly a highway flattens this point. */
   road: number;
+  /** 0..1 how much this is the sledge run (snow all year). */
+  piste: number;
+  /** 0..1 levelled ground with nothing growing on it (village, lake, viewpoint, sledge run). */
+  bare: number;
   /** Blend weight per biome (indexed by `Biome`), summing to 1. */
   weights: Float32Array;
 }
 
 export function createSample(): BiomeSample {
-  return { height: 0, river: 0, road: 0, weights: new Float32Array(BIOME_COUNT) };
+  return { height: 0, river: 0, road: 0, piste: 0, bare: 0, weights: new Float32Array(BIOME_COUNT) };
 }
+
+const inBounds = (x: number, z: number): boolean => x > ALPS.bounds.x0 && x < ALPS.bounds.x1 && z > ALPS.bounds.z0 && z < ALPS.bounds.z1;
+const RUN = PISTE.reduce((b, [x, z]) => ({ x0: Math.min(b.x0, x - 24), x1: Math.max(b.x1, x + 24), z0: Math.min(b.z0, z - 24), z1: Math.max(b.z1, z + 24) }), { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity });
+const nearPiste = (x: number, z: number): boolean => x > RUN.x0 && x < RUN.x1 && z > RUN.z0 && z < RUN.z1;
 
 /**
  * Deterministic world function: (x, z) → height + biome weights.
@@ -67,6 +76,14 @@ export class BiomeMap {
   /** Full sample: natural terrain, then highways cut and fill the ground to their profile. */
   sample(x: number, z: number, out: BiomeSample = createSample()): BiomeSample {
     this.sampleRaw(x, z, out);
+    if (inBounds(x, z)) {
+      const run = nearPiste(x, z) ? this.roads.onPiste(x, z) : null;
+      if (run && run.weight > 0) {
+        out.height = lerp(out.height, run.height, run.weight);
+        out.piste = run.weight;
+        out.bare = Math.max(out.bare, run.weight);
+      }
+    }
     const road = this.roads.influence(x, z);
     out.road = road.weight;
     if (road.weight > 0) out.height = lerp(out.height, road.height - 0.05, road.weight);
@@ -145,6 +162,22 @@ export class BiomeMap {
       if (river > 0) height = lerp(height, -2.2, river);
     }
 
+    out.piste = 0;
+    out.bare = 0;
+    if (inBounds(x, z)) {
+      for (const t of TERRACES) {
+        const d = Math.hypot(x - t.x, z - t.z);
+        if (t.crest && d < 300) {
+          const side = t.h - Math.max(0, d - t.r) * t.crest + 7 * this.fbm(this.detail, x / 70, z / 70, 2) * smoothstep(t.r, t.r + 60, d);
+          height = lerp(Math.min(height, side + 12), side, 1 - smoothstep(130, 300, d));
+        }
+        if (d > t.r + t.blend) continue;
+        const k = 1 - smoothstep(t.r, t.r + t.blend, d);
+        const hollow = t.dip ? t.dip * (1 - smoothstep(LAKE_RADIUS * 0.55, LAKE_RADIUS + 3, d)) : 0;
+        height = lerp(height, t.h - hollow, k);
+        out.bare = Math.max(out.bare, k);
+      }
+    }
     out.height = height;
     out.river = river;
     return out;
@@ -165,7 +198,7 @@ export class BiomeMap {
         return 9 + 10 * this.fbm(this.hills, x / 300, z / 300, 4) + 2.5 * this.fbm(this.detail, x / 60, z / 60, 2);
       case Biome.Mountains: {
         const r = this.ridged(this.peaks, x / 900, z / 900, 5);
-        return 12 + 190 * r * r * r + 8 * this.fbm(this.detail, x / 120, z / 120, 3);
+        return 12 + 215 * r * r * r + 8 * this.fbm(this.detail, x / 120, z / 120, 3) + this.massif(x, z);
       }
       case Biome.Desert: {
         const ripple = this.fbm(this.dunes, x / 220, z / 220, 2);
@@ -183,6 +216,19 @@ export class BiomeMap {
       default:
         return 0;
     }
+  }
+
+  /** The big peaks round the mountain village. */
+  private massif(x: number, z: number): number {
+    if (!inBounds(x, z)) return 0;
+    let sum = 0;
+    for (const p of PEAKS) {
+      const d = Math.hypot(x - p.x, z - p.z) / p.r;
+      if (d < 1) sum += (p.h * (1 - d) ** 2.1) ** 3;
+    }
+    if (sum <= 0) return 0;
+    const ridge = this.ridged(this.peaks, x / 420 + 7, z / 420 - 3, 4);
+    return Math.cbrt(sum) * (0.72 + 0.42 * ridge);
   }
 
   /** Fractal Brownian motion, normalised to roughly −1..1. */

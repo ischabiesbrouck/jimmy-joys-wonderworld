@@ -61,7 +61,11 @@ export function createTerrainMaterial(surfaceTexture: THREE.Texture, uniforms: T
         vec3 packColor(sampler2D tex, vec3 mean, float s, vec3 bw) {
           vec3 top = (texture2D(tex, vTerrainPos.xz * s).rgb + texture2D(tex, vTerrainPos.xz * 0.083 + vec2(0.31, 0.71)).rgb) * 0.5;
           vec3 c = top * bw.y;
-          if (bw.y < 0.98) c += texture2D(tex, vTerrainPos.zy * s).rgb * bw.x + texture2D(tex, vTerrainPos.xy * s).rgb * bw.z;
+          if (bw.y < 0.98) {
+            // (Two scales here as well: on a high rock face a single one shows its repeat.)
+            c += (texture2D(tex, vTerrainPos.zy * s) + texture2D(tex, vTerrainPos.zy * 0.037 + vec2(0.4, 0.1))).rgb * 0.5 * bw.x
+              + (texture2D(tex, vTerrainPos.xy * s) + texture2D(tex, vTerrainPos.xy * 0.037 + vec2(0.2, 0.6))).rgb * 0.5 * bw.z;
+          }
           return c / max(mean, vec3(0.05));
         }
         vec2 packNormal(sampler2D tex, vec2 a, vec2 b) {
@@ -131,7 +135,7 @@ export function createTerrainMaterial(surfaceTexture: THREE.Texture, uniforms: T
         #endif`,
       );
   };
-  material.customProgramCacheKey = () => (packs ? 'terrain-surface-packs-2' : 'terrain-surface');
+  material.customProgramCacheKey = () => (packs ? 'terrain-surface-packs-3' : 'terrain-surface');
   addSnow(material, { amount: 0.96, key: 'terrain' });
   return material;
 }

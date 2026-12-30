@@ -82,6 +82,7 @@ export function generateChunk(map: BiomeMap, seed: number, cx: number, cz: numbe
   const weights = new Float32Array(GRID * GRID * BIOME_COUNT);
   const rivers = new Float32Array(GRID * GRID);
   const roads = new Float32Array(GRID * GRID);
+  const runs = new Float32Array(GRID * GRID);
   const sample = createSample();
 
   for (let pz = 0; pz < P; pz++) {
@@ -94,6 +95,7 @@ export function generateChunk(map: BiomeMap, seed: number, cx: number, cz: numbe
         weights.set(sample.weights, (iz * GRID + ix) * BIOME_COUNT);
         rivers[iz * GRID + ix] = sample.river;
         roads[iz * GRID + ix] = sample.road;
+        runs[iz * GRID + ix] = sample.piste;
       }
     }
   }
@@ -143,7 +145,7 @@ export function generateChunk(map: BiomeMap, seed: number, cx: number, cz: numbe
       const rock = smoothstep(0.65, 1.1, slope);
       if (rock > 0) mix(rgb, desert > 0.5 ? RED_ROCK : ROCK, rock);
       // Snow caps above the snow line, thinner on cliffs.
-      const snow = smoothstep(LAYOUT.snowLine, LAYOUT.snowLine + 15, h + tint * 8) * (1 - 0.7 * smoothstep(1.2, 1.8, slope));
+      const snow = Math.max(smoothstep(0.35, 0.7, runs[i] ?? 0), smoothstep(LAYOUT.snowLine, LAYOUT.snowLine + 15, h + tint * 8) * (1 - 0.7 * smoothstep(1.2, 1.8, slope)));
       if (snow > 0) mix(rgb, SNOW, snow);
       // Wet sand / river pebbles near and below the waterline.
       const under = smoothstep(0.8, -1.0, h - WORLD.waterLevel);
@@ -232,7 +234,7 @@ function scatterVegetation(
       const h = gridHeight(heights, lx, lz);
       if (h < WORLD.waterLevel + 0.5) continue;
       map.sample(x, z, sample);
-      if (sample.river > 0.1 || sample.road > 0.02) continue;
+      if (sample.river > 0.1 || sample.road > 0.02 || sample.bare > 0.4) continue;
       if ((sample.weights[Biome.City] ?? 0) > 0.05) continue;
 
       const biome = pickWeighted(sample.weights, rBiome);

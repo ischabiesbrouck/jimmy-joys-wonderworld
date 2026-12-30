@@ -20,6 +20,8 @@ export interface CameraTarget {
   readonly cameraBoost?: number;
   /** Swing in behind the target quickly (like in a vehicle). */
   readonly cameraFollowFast?: boolean;
+  /** Stay at least this far above the ground (m): downhill, the slope behind you would fill the picture. */
+  readonly cameraClearance?: number;
   /** Always seen from outside, even in first-person mode (watching your plane fly). */
   readonly cameraThirdPersonOnly?: boolean;
 }
@@ -177,7 +179,7 @@ export class CameraRig implements GameSystem, CameraYawSource {
     camera.position.copy(this.focus).addScaledVector(this.dir, this.currentDistance);
     // Never dip below the terrain, or under the water surface while the focus is above it.
     if (this.world) {
-      let minY = this.world.heightAt(camera.position.x, camera.position.z) + 0.4;
+      let minY = this.world.heightAt(camera.position.x, camera.position.z) + (target.cameraClearance ?? 0.4);
       if (this.focus.y > this.world.waterLevel) minY = Math.max(minY, this.world.waterLevel + 0.35);
       if (camera.position.y < minY) camera.position.y = minY;
     }

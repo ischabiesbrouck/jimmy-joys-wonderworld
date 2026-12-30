@@ -7,6 +7,7 @@ import type { SaveProvider } from '../core/SaveSystem';
 import type { Player } from '../entities/Player';
 import { el } from '../ui/dom';
 import { drawGoalPin, GOAL_COLORS, type MapGoal, type MapGoalSource } from '../ui/map/MapGoals';
+import { drawSights } from '../ui/map/MapSights';
 import { CityLayout } from '../world/city/CityLayout';
 import type { WorldGenerator } from '../world/WorldGenerator';
 import type { WorldMap } from './WorldMap';
@@ -182,6 +183,7 @@ export class MiniMap implements GameSystem {
       hw.points.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.z) : ctx.lineTo(p.x, p.z)));
       ctx.stroke();
     }
+    drawSights(ctx, 1 / s);
     const rw = AIRPORT.runway;
     ctx.fillStyle = '#5a6068';
     ctx.fillRect(rw.x0, rw.z0, rw.x1 - rw.x0, rw.z1 - rw.z0);

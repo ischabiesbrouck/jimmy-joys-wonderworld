@@ -1,10 +1,13 @@
 import type { Collider } from '@dimforge/rapier3d-compat';
+import * as THREE from 'three';
 import { VEGETATION_COLLIDERS } from '../config/biomes';
 import { WORLD } from '../config/world';
 import type { Physics } from '../core/Physics';
 import type { Chunk } from './Chunk';
 import { VEG_STRIDE } from './ChunkGen';
 import type { CityManager } from './city/CityManager';
+
+const UP = new THREE.Vector3(0, 1, 0);
 
 /**
  * Keeps solid colliders only for things near the focus: trees, cacti and
@@ -45,7 +48,9 @@ export class PropColliders {
       const key = `c${index}`;
       wanted.add(key);
       if (!this.active.has(key)) {
-        this.active.set(key, this.physics.addStaticBox({ x: b.x, y: b.y, z: b.z }, { x: b.hx, y: b.hy, z: b.hz }));
+        const t = b.turned;
+        const half = t ? { x: t.hx, y: b.hy, z: t.hz } : { x: b.hx, y: b.hy, z: b.hz };
+        this.active.set(key, this.physics.addStaticBox({ x: b.x, y: b.y, z: b.z }, half, t ? new THREE.Quaternion().setFromAxisAngle(UP, t.yaw) : undefined));
       }
     });
 

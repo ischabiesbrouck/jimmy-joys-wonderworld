@@ -166,6 +166,14 @@ export interface GameEvents {
   /** Tidy driving: something you did well or not so well, and every hundred points. */
   'drive:tidy': { kind: 'speed' | 'red' | 'bump' | 'road' | 'side' | 'waited' | 'rank' };
   'drive:points': { points: number };
+  /** Racing: on the grid, and over the line. */
+  'race:start': { mode: 'race' | 'trial' };
+  'race:done': { mode: 'race' | 'trial'; place: number; of: number };
+  /** Sounds of a race or a small game (`note`: which key, for the bells). */
+  'play:sound': { kind: 'tick' | 'go' | 'good' | 'bad' | 'win' | 'note'; note?: number };
+  /** You got into the cable car; the chapel bell strikes. */
+  'alps:cable': { up: boolean };
+  'bell:ring': Vec3Like;
   /** A short, friendly notice (icon + translated text) shown at the top of the screen. */
   'ui:toast': { icon: IconName; text: StringKey };
   /** About once a second: time of day and weather for the HUD. */

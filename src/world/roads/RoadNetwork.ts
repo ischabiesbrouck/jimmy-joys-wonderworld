@@ -1,4 +1,5 @@
 import { CITY, HIGHWAYS, ROAD } from '../../config/city';
+import { ALPS, PISTE } from '../../config/alps';
 import { SITES } from '../../config/sites';
 import { WORLD } from '../../config/world';
 import { clamp, lerp, smoothstep } from '../../core/MathUtils';
@@ -60,11 +61,14 @@ export class RoadNetwork {
   readonly highways: Highway[];
   readonly streets: Street[];
   readonly nodes: RoadNode[] = [];
+  /** The sledge run: not a road, but shaped the same way. */
+  readonly piste: RoadPoint[];
   private readonly grid = new Map<number, Array<[number, number]>>();
   private readonly nodeIds = new Map<string, number>();
 
   constructor(rawHeight: (x: number, z: number) => number, layout: CityLayout) {
     this.highways = HIGHWAYS.map((def) => ({ id: def.id, points: this.buildProfile(def.points, rawHeight) }));
+    this.piste = this.buildProfile(PISTE, rawHeight, 0.72, 3, [ALPS.summit.h - 0.5, ALPS.village.h + 1]);
     this.streets = SITES.flatMap((_, s) => this.buildStreets(s, layout));
     this.highways.forEach((hw, h) => {
       for (let i = 0; i + 1 < hw.points.length; i++) this.index(h, i);
@@ -103,6 +107,25 @@ export class RoadNetwork {
     return { weight: 1 - smoothstep(ROAD.flattenCore, ROAD.flattenCore + ROAD.flattenBlend, bestD), height: bestH };
   }
 
+  /** How much of (x, z) is the sledge run, and how high it lies there. */
+  onPiste(x: number, z: number): RoadInfluence {
+    let bestD = Infinity;
+    let height = 0;
+    for (let i = 0; i + 1 < this.piste.length; i++) {
+      const a = this.piste[i]!;
+      const b = this.piste[i + 1]!;
+      const vx = b.x - a.x;
+      const vz = b.z - a.z;
+      const t = clamp(((x - a.x) * vx + (z - a.z) * vz) / (vx * vx + vz * vz || 1), 0, 1);
+      const d = Math.hypot(x - (a.x + vx * t), z - (a.z + vz * t));
+      if (d < bestD) {
+        bestD = d;
+        height = lerp(a.h, b.h, t);
+      }
+    }
+    return { weight: 1 - smoothstep(8, 22, bestD), height };
+  }
+
   /** Nearest graph node to (x, z) (linear scan; used rarely). */
   nearestNode(x: number, z: number): RoadNode | undefined {
     let best: RoadNode | undefined;
@@ -118,7 +141,7 @@ export class RoadNetwork {
   }
 
   /** Resample control points and derive a smooth, drivable height profile. */
-  private buildProfile(control: ReadonlyArray<readonly [number, number]>, rawHeight: (x: number, z: number) => number): RoadPoint[] {
+  private buildProfile(control: ReadonlyArray<readonly [number, number]>, rawHeight: (x: number, z: number) => number, maxGrade: number = ROAD.maxGrade, passes = 6, ends?: readonly [number, number]): RoadPoint[] {
     const pts: RoadPoint[] = [];
     for (let c = 0; c + 1 < control.length; c++) {
       const [ax, az] = control[c] as readonly [number, number];
@@ -137,7 +160,7 @@ export class RoadNetwork {
     const minH = WORLD.waterLevel + ROAD.minHeightAboveWater;
     const urban = pts.map((p) => urbanWeight(p.x, p.z));
     let h = pts.map((p) => Math.max(p.h, minH));
-    for (let pass = 0; pass < 6; pass++) {
+    for (let pass = 0; pass < passes; pass++) {
       h = h.map((_, i) => {
         let sum = 0;
         let n = 0;
@@ -152,7 +175,13 @@ export class RoadNetwork {
       });
       h = h.map((v, i) => lerp(v, CITY.groundY, smoothstep(0.3, 0.9, urban[i] ?? 0)));
     }
-    const maxRise = ROAD.maxGrade * ROAD.sampleStep;
+    if (ends) {
+      // Meet the ground at both ends, easing toward it over the first and last stretch.
+      const n = h.length - 1;
+      const [first, last] = [ends[0] - h[0]!, ends[1] - h[n]!];
+      h = h.map((v, i) => v + first * Math.max(0, 1 - i / (n * 0.2)) ** 1.5 + last * Math.max(0, 1 - (n - i) / (n * 0.45)) ** 1.2);
+    }
+    const maxRise = maxGrade * ROAD.sampleStep;
     for (let i = 1; i < h.length; i++) h[i] = clamp(h[i] ?? 0, (h[i - 1] ?? 0) - maxRise, (h[i - 1] ?? 0) + maxRise);
     for (let i = h.length - 2; i >= 0; i--) h[i] = clamp(h[i] ?? 0, (h[i + 1] ?? 0) - maxRise, (h[i + 1] ?? 0) + maxRise);
     pts.forEach((p, i) => (p.h = Math.max(h[i] ?? p.h, minH)));
