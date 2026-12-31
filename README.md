@@ -1,6 +1,6 @@
 # Jimmy & Joy's Wonderworld
 
-**[Play it in your browser](https://ischabiesbrouck.github.io/jimmy-joys-wonderworld/)** (a laptop or desktop with a keyboard works best; the first load is a few dozen MB).
+**[Play it in your browser](https://ischabiesbrouck.github.io/jimmy-joys-wonderworld/)** (on a laptop, a tablet or a phone; the first load is a few dozen MB).
 
 A gentle 3D open-world exploration game for children aged 6–12. There is no violence and no crime, nothing can hurt you, and it runs fully offline (saves stay in the browser). Only [playing together](#playing-together) uses the internet, and only after you choose it.
 
@@ -25,14 +25,14 @@ Then open http://localhost:5173. If PowerShell says *"running scripts is disable
 | Action | Keyboard / mouse | Gamepad | Touch |
 |---|---|---|---|
 | Walk | W A S D / arrows | Left stick | Left-side joystick |
-| Run (sprint after ~1 s straight) | Shift | B (or triggers) | Push joystick all the way |
+| Run (sprint after ~1 s straight) | Shift | B (or triggers) | Push the joystick further |
 | Jump, double jump (flip), glider | Space (1×, 2×, 3× in the air) | A | Jump button |
 | Jetpack on/off (then hold jump in the air to fly) | J | X | 🚀 button |
 | Use: get in/out, go inside, sit, ride | E | Y | Use button |
 | Phone (quests, work, map, bank, cars, taxi, 112) | F | — | 📱 button |
 | Wave (people wave back; by a street it calls a taxi) | Q | D-pad ◀ | 👋 button |
 | Dance (people nearby join in; again to stop) | B | — | 💃 button |
-| Dodge roll | R | D-pad ▼ | — |
+| Dodge roll | R | D-pad ▼ | Roll button |
 | Backpack | I or Tab | D-pad ▲ | 🎒 button |
 | Map (travel to visited places) | M | R3 | Map button |
 | Mini map on/off (bottom right; shows your task) | O | — | 🧭 button |
@@ -42,12 +42,16 @@ Then open http://localhost:5173. If PowerShell says *"running scripts is disable
 | Next weather (sun, clouds, rain, fog, snow, hail …) | N | — | — |
 | Sled | type `slee` (or `sled`) quickly | — | — |
 | Look | Mouse (click to capture) | Right stick | Drag on the right side |
-| Zoom | Mouse wheel, `-` / `=` | LB / RB | — |
+| Zoom | Mouse wheel, `-` / `=` | LB / RB | Pinch with two fingers |
 | First person ⇄ third person (or zoom all the way in / back out) | C | RB (zoom in fully) | 👁️ button |
 | Web powers: swing (hold), trick in the air, powers on/off | X, Z, U | — | 🕸️ (hold), ⭐ |
 | Graphics quality (★ / ★★ / ★★★ / ★★★★ ultra) | G | — | — |
+| Drive | W / S gas and brake, A / D steer | Left stick | Gas and Brake buttons, two arrows to steer |
+| Fly (helicopter, plane) | Space up, Shift down | A / B | Up and down buttons, joystick |
 | Pause | Esc / P / pause button | Start | Pause button |
 | Toggle help | H | Back / View | — |
+
+**Settings** are in the menu and in the Settings app of the phone in the game: sound, picture, full screen, how fast you look round, whether the camera turns along by itself, up and down reversed, and on a touch screen the size of the buttons, left-handed, steering with the joystick and buzzing. They are remembered.
 
 ## Playing together
 
@@ -56,7 +60,7 @@ Up to eight people can walk round in the same city, each on their own computer. 
 - **On the same wifi:** both press **Search**. The games recognise that they share an internet address and find each other. The first one opens the game, the next one asks to join, and the first one says yes or no.
 - **Somewhere else:** type the five-character code that is on the other screen.
 
-You see each other walk, wave, dance, drive, glide and sled, in your own clothes and with whatever you hold, and you share the time of day and the weather. Friends are on both maps, and "Go there" takes you to them. Townspeople, traffic, coins and quests stay your own, and you can't ride in someone else's car.
+You see each other walk, wave, dance, drive, glide and sled, in your own clothes and with whatever you hold, and you share the time of day and the weather. Friends are on both maps, and "Go there" takes you to them. Stand next to a friend's car (or another vehicle with a free seat) and press E to ride along. Townspeople, traffic, coins and quests stay your own.
 
 What to know as a parent:
 
@@ -66,6 +70,15 @@ What to know as a parent:
 
 ## What there is to do
 
+- **A story with choices** (Story and missions in the menu, or Stories on the phone): the bell of the mountain chapel is gone, on the day of the mountain feast. Two ways to start looking, a race or a favour to get an answer, and then it is up to you: be a friend, tell the truth, pay to keep quiet or call the police. There are five endings, and you can go back to an earlier choice to see how it could have gone.
+- **Five missions:** a birthday cake that mustn't slide about, a taxi ride, a wallet with nobody watching, a frightened dog and a hiker who didn't come back. What you do decides how they end.
+- **The race track** south of Wonder City: talk to the marshal in the paddock, borrow a racing car and drive two laps against four others (easy, normal or fast), or do a time trial of three laps.
+- **Ten small games**, each with one to three stars: collecting coins, popping balloons, catching fruit, penalties, a climbing course, jetpack rings and a cone slalom on the games field by the race track; a sledge run and bell tunes in the mountains; memory at the library.
+- **The mountains** in the far north: a ring of snowy peaks round a village with a chapel and a lake, a road with hairpin bends to a viewpoint, and a cable car to the top.
+- **Tidy driving earns points:** keep to the speed on the sign, drive on the right, wait at red lights and don't bump into things. The longer it goes well the more it counts, up to four times. Every hundred points pays 5 coins, and there are five driver's ranks.
+- **Drive together:** call Jimmy or Joy (whichever you aren't) with Go together on the phone. They get in beside you and tell you what they think of your driving.
+- **Prayer and Mass:** monks and sisters come walking to the five churches from all sides to pray together at 7:00, 12:30, 18:30 and 21:00, and every church has Mass every day, each at its own hour (the info stand says when). During Mass you can sit in a pew and follow along; you can't do anything else in the church then.
+- **Something is always going on in the street:** a marching band, a guided tour, joggers, a wedding, a dance group, someone who drops their fruit, a dog on the run, a balloon that got away, a snowball fight when there's snow, a juggler and a painter. You can often lend a hand. People look at their phone, drink, sneeze, stretch and cheer.
 - **Play as Jimmy or Joy.** Choose in the menu, and swap whenever you like. In the **wardrobe** each has their own clothes plus sport, rain, winter, Sunday and summer outfits, and the work clothes you earn with a job.
 - **Get a job** (Vacancies on your phone, F): deliver newspapers, bring round bread (a tip if it is still warm), water flower pots or pick up litter. You get work clothes and tools, a golden beam shows the next stop, and you are paid at the end of the shift. The work clothes are yours to keep.
 - **Snow and hail:** snow settles on the ground, roofs and trees. You leave the grip behind now and then and slip, and you can type `slee` to go sledding. People put up umbrellas when it rains.
@@ -105,7 +118,7 @@ What to know as a parent:
   - **Tricks:** in the air, Z: a somersault, with ← → a pirouette, ↓ a backflip, ↑ a superhero dive. Tricks and big swings in a row multiply (×2, ×3…); landing banks the points. Every 500 points pays 5 coins.
   - **Help:** aim at a thief on the run and press X to web them to a stop; lower a cat out of its tree to its child; smother a bin fire in web. Now and then a balloon floats away from a child or a kitten gets stuck on a roof (look for the golden glow): fetch it and bring it back.
   - **People react:** they look up as you swing by, gasp "Ooooh!", clap, wave and take photos.
-- **Quests** (on your phone): 40 quests with a sticker and coins for each (including one for every way of helping a neighbour): visit 3 or all 7 towns, ride the roller coaster and all six rides, adopt a pet, decorate your room, borrow a library book, give a present, have a dance party, stop a thief, call 112 for someone, travel through a portal, fly, get a car, save 100 coins, try first person. Two are little adventures:
+- **Quests** (on your phone): 51 quests with a sticker and coins for each (including one for every way of helping a neighbour): visit 3 or all 7 towns, ride the roller coaster and all six rides, adopt a pet, decorate your room, borrow a library book, give a present, have a dance party, stop a thief, call 112 for someone, travel through a portal, fly, get a car, save 100 coins, try first person. Two are little adventures:
   - **The lost teddy:** now and then a crying child stands in a park near you. A golden glow shows where their teddy lies; walk over it to pick it up and bring it back (E).
   - **Golden eggs:** five are hidden round the fun park.
 - **Neighbours who need you** (❗ above their head, E to talk): twelve residents with their own home, daily routine and life story (Oma Truus, Opa Henk, Mevrouw Yilmaz, Lisa, Zuster Maria …). They're out and about in the day, at home in the evening, and throw a street party when the neighbourhood is doing well. Fourteen kinds of help:
@@ -178,7 +191,7 @@ In dev mode the bottom-right overlay shows performance and streaming stats. The 
 ```
 src/
   main.ts          bootstrap and system order
-  core/            Engine, EventBus, Prompts, StateMachine, Input, TouchInput, Physics, SaveSystem,
+  core/            Engine, EventBus, Prompts, StateMachine, Input, TouchInput, Controls (choices), Physics, SaveSystem,
                    AssetRegistry, CameraRig, I18n, Random, MathUtils
   entities/        Player, PlayerActions (stamina, roll, wave, sit), Locomotion, AvatarFactory,
                    AvatarAnimator, ItemModels, Mantle, LedgeProbe, Jetpack, Lightsaber, Sled,
@@ -194,7 +207,11 @@ src/
   systems/         Traffic (+ TrafficRender, TrafficTransit), TransitRide, Pedestrians, Birds,
                    AirTraffic, AirportLife, Atmosphere, Weather, Interiors, Seats, Backpack,
                    WorldMap, MiniMap, SaberSecret, SaberShow, Jobs, Phone, Multiplayer,
-                   MenuStage (scene behind the menu)
+                   MenuStage (scene behind the menu), Story, Minigames, Racing, DriveScore, RideAlong,
+                   Buddy, ChurchHours, AlpsLife, StreetEvents
+    story/         the story and the missions as data (nodes with choices), people, props
+    play/          the ten small games and their card
+    street/        what happens in the street, one by one
   audio/           AudioEngine (buses, listener, limiter), Synth (tones, noise, loops), Sfx, Voices, Music
   systems/sound/   PlayerSounds, WorldSounds (driven by systems/SoundSystem)
   net/             playing together: Signal (finding each other), Link (WebRTC, address), Session, protocol (checks)
@@ -211,8 +228,8 @@ src/
                    Waterfront, Airport, Streets, MeshBuilder, CityMaterials, FacadeAtlas,
                    FacadeShader (glass, rooms, walls, stone), FacadeKit, Skyscrapers, Midrises,
                    Pavement (kerbs, corners, drains), ParkAssets (playground, flowers, hedges)
-  ui/              HUD, GameMenu, TogetherPage, PhonePanel, Meter, KeyList, LoadingScreen, BackpackPanel, map/ (MapBaker, MapView, MapGoals),
-                   icons, dom, styles.css, overlays.css
+  ui/              HUD, GameMenu, SettingsRows, TogetherPage, PhonePanel, Meter, KeyList, LoadingScreen, BackpackPanel, map/ (MapBaker, MapView, MapGoals),
+                   icons, dom, styles.css, overlays.css, adventure.css
   config/          gameplay, world, sites, city, places, items, biomes, palette, i18n/en|nl.json
   dev/             DevTools (dev builds only)
 ```
