@@ -66,6 +66,9 @@ export interface NpcParts {
   apron: THREE.BufferGeometry;
   cord: THREE.BufferGeometry;
   veil: THREE.BufferGeometry;
+  /** In the right hand (forearm space): a phone, a cup of coffee. */
+  phone: THREE.BufferGeometry;
+  cup: THREE.BufferGeometry;
   /** What a priest wears at Mass, over a white alb: the chasuble with its golden cross (follows the chest). */
   chasuble: THREE.BufferGeometry;
 }
@@ -301,7 +304,13 @@ export function buildNpcParts(): NpcParts {
     ...strip(over, wrap, 0.12, 1, Region.Bottom, 16),
     ...strip([[0.292, 0.36], [0.298, 0.3]].map(([r, y]) => [r! + 0.006, y!] as const), wrap, 0.52, 1, Region.Bottom, 2),
   ]);
-  return { torso, arm, leg, skirt, robe, foot, head, hair, glasses, collar, hood, scapular, apron, cord, veil, chasuble };
+  const phone = merge([tag(new RoundedBoxGeometry(0.07, 0.145, 0.013, 2, 0.006), Region.Top, 0, -0.335, 0.034)]);
+  const cup = merge([
+    tag(new THREE.CylinderGeometry(0.039, 0.03, 0.105, 14).rotateX(Math.PI / 2), Region.EyeWhite, 0, -0.325, 0.045),
+    tag(new THREE.CylinderGeometry(0.041, 0.041, 0.014, 14).rotateX(Math.PI / 2), Region.Top, 0, -0.325, 0.1),
+    tag(new THREE.CylinderGeometry(0.0375, 0.034, 0.045, 14).rotateX(Math.PI / 2), Region.Top, 0, -0.325, 0.045),
+  ]);
+  return { torso, arm, leg, skirt, robe, foot, head, hair, glasses, collar, hood, scapular, apron, cord, veil, chasuble, phone, cup };
 }
 
 /** Friendly, varied looks (colorblind-safe contrast between top and bottom). */

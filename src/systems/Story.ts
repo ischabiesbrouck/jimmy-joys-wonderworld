@@ -161,6 +161,11 @@ export class Story implements GameSystem {
     return this.ends.get(id)?.has(ending) ?? false;
   }
 
+  /** In the middle of a talk, a drive or a feast: not the moment for something else in the street. */
+  get engaged(): boolean {
+    return this.cast.talking || this.party.length > 0 || (this.active !== null && this.live?.node.kind === 'drive');
+  }
+
   get playing(): boolean {
     return this.active !== null;
   }

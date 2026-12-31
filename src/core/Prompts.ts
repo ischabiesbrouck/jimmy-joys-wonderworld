@@ -2,7 +2,7 @@ import type { IconName } from '../ui/icons';
 import type { EventBus } from './EventBus';
 
 /** Who may offer an "E …" action, most important first. */
-const PRIORITY = ['race', 'sled', 'game', 'lift', 'vehicle', 'ride', 'job', 'cast', 'door', 'seat', 'park', 'decor', 'quest', 'help', 'talk', 'pet'] as const;
+const PRIORITY = ['race', 'sled', 'game', 'lift', 'vehicle', 'ride', 'job', 'cast', 'door', 'seat', 'park', 'decor', 'quest', 'help', 'street', 'talk', 'pet'] as const;
 export type PromptSource = (typeof PRIORITY)[number];
 
 export interface PromptEntry {

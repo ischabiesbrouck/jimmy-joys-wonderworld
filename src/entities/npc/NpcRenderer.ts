@@ -3,6 +3,7 @@ import { patchCharacterShader } from '../../render/CharacterShading';
 import { MocapLibrary } from '../MocapLibrary';
 import { patchNpcBones, withNpcBones } from './NpcBones';
 import { EYE_Y, HAIR_STYLES, HIP_Y, LEG_X, MOUTH_Y, NECK_Y, SHIN, SHOULDER_X, SHOULDER_Y, SOLE, THIGH, UPPER_ARM, WAIST_Y, buildNpcParts } from './NpcModel';
+import type { Gesture } from './Gestures';
 import { J, NpcMotion, fract, personality } from './NpcMotion';
 import { Umbrellas } from './Umbrellas';
 
@@ -24,6 +25,8 @@ export interface NpcLook {
   /** A priest: a long cassock and a clerical collar. */
   robe?: boolean;
   collar?: boolean;
+  /** A long dress (a robe without buttons). */
+  gown?: boolean;
   /** A monk's or sister's habit: the colour of the hood and scapular (or veil) over the robe. */
   habit?: THREE.Color;
   /** A white knotted cord instead of the scapular (Franciscans). */
@@ -70,6 +73,12 @@ export interface NpcPose {
   pray?: number;
   orans?: number;
   kneel?: number;
+  /** Something they do with their hands (see Gestures): what, how much of it (0..1) and since when (s). */
+  act?: Gesture | null;
+  actW?: number;
+  actT?: number;
+  /** Off the ground, skipping or jumping for joy (m, for an adult). */
+  hop?: number;
   /** Sideways lean around the feet (radians; cyclists leaning into a turn). */
   lean?: number;
 }
@@ -77,6 +86,8 @@ export interface NpcPose {
 /** How high the kneeling board of a pew is (m). */
 const KNEELER = 0.2;
 const GOLD = new THREE.Color(0xd9ab3c);
+const PHONE = 0x22262d;
+const CUP = 0x9a6a45;
 
 /** A color as one number: 8 bits per channel, square-root coded so dark clothes keep their shade. */
 function pack(c: THREE.Color): number {
@@ -167,6 +178,7 @@ export class NpcRenderer {
   private readonly collar: Part;
   /** Habits and vestments (see NpcParts). */
   private readonly dress: Record<'hood' | 'scapular' | 'apron' | 'cord' | 'veil' | 'chasuble', Part>;
+  private readonly held: Record<'phone' | 'cup', Part>;
   private readonly parts: Part[];
   /** Made when the first umbrella goes up. */
   private umbrellas: Umbrellas | null = null;
@@ -210,7 +222,9 @@ export class NpcRenderer {
       hood: this.instanced(p.hood, few, true), scapular: this.instanced(p.scapular, few, true), apron: this.instanced(p.apron, few, true),
       cord: this.instanced(p.cord, few, true), veil: this.instanced(p.veil, few), chasuble: this.instanced(p.chasuble, few, true),
     };
-    this.parts = [this.torso, this.arm, this.leg, this.foot, this.head, ...this.hair, this.glasses, this.skirt, this.robe, this.collar, ...Object.values(this.dress)];
+    const some = Math.min(capacity, 14);
+    this.held = { phone: this.instanced(p.phone, some), cup: this.instanced(p.cup, some) };
+    this.parts = [...Object.values(this.held), this.torso, this.arm, this.leg, this.foot, this.head, ...this.hair, this.glasses, this.skirt, this.robe, this.collar, ...Object.values(this.dress)];
     this.group.name = 'Pedestrians';
   }
 
@@ -274,7 +288,7 @@ export class NpcRenderer {
     // Joggers leave the ground for a moment in every stride; children bounce a little.
     const push = Math.sin(pose.phase) ** 2;
     const spring = push * (run * 0.05 + (s < 0.8 ? 0.012 * Math.min(1, stride) : 0));
-    let hipY = (spring - lowest) * s;
+    let hipY = (spring + (pose.hop ?? 0) - lowest) * s;
     hipY += (0.48 - hipY) * pose.sit;
     const kneel = pose.kneel ?? 0;
     hipY += ((THIGH + 0.06) * s + KNEELER - hipY) * kneel;
@@ -322,7 +336,7 @@ export class NpcRenderer {
         .multiply(tmp.makeScale(build, look.robe ? 1 - pose.sit * 0.42 - kneel * 0.4 : 1, (depth * ((front + back) / 2) * (1 - pose.sit * 0.45)) / half));
       // (Only a cassock shows its row of buttons.)
       const buttons = this.misc.x;
-      if (look.habit || look.chasuble) this.misc.x = this.colors.z;
+      if (look.habit || look.chasuble || look.gown) this.misc.x = this.colors.z;
       this.put(look.robe ? this.robe : this.skirt, a, b);
       this.misc.x = buttons;
       if (look.habit) this.dyed(look.cord ? this.dress.cord : this.dress.apron, habit, a, b);
@@ -359,6 +373,10 @@ export class NpcRenderer {
       a.copy(upper).multiply(tmp.makeScale(thick, 1, thick));
       b.copy(lower).multiply(tmp.makeTranslation(0, UPPER_ARM, 0)).multiply(tmp.makeScale(thick, 1, thick));
       this.put(this.arm, a, b);
+      if (side === 1 && (pose.actW ?? 0) > 0.35) {
+        if (pose.act === 'phone' || pose.act === 'text') this.dyed(this.held.phone, PHONE, lower);
+        else if (pose.act === 'drink') this.dyed(this.held.cup, CUP, lower);
+      }
       if (side === 0 && (pose.umbrella ?? 0) > 0.15) {
         if (!this.umbrellas) this.group.add((this.umbrellas = new Umbrellas(this.capacity)).group);
         // The hand holds it; the canopy stays over the head, however the body moves.

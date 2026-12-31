@@ -6,6 +6,7 @@ import type { CrowdHost } from '../entities/npc/CrowdHost';
 import { CrowdPlay } from '../entities/npc/CrowdPlay';
 import { CrowdReactions } from '../entities/npc/CrowdReactions';
 import { CrowdSocial } from '../entities/npc/CrowdSocial';
+import { CrowdGestures } from '../entities/npc/Gestures';
 import { crowdDensity, pickDestination, randomLook, stayTime } from '../entities/npc/CrowdPlanner';
 import { Dogs } from '../entities/npc/Dogs';
 import { handleTransitStop } from '../entities/npc/TransitRiders';
@@ -51,6 +52,7 @@ export class Pedestrians implements GameSystem, CrowdContext, CrowdHost {
   private readonly social: CrowdSocial;
   private readonly play = new CrowdPlay();
   private readonly reactions: CrowdReactions;
+  private readonly gestures: CrowdGestures;
   private readonly dogs = new Dogs();
   private readonly byId = new Map<number, Pedestrian>();
   private readonly benches = new Map<Poi, Pedestrian>();
@@ -71,6 +73,7 @@ export class Pedestrians implements GameSystem, CrowdContext, CrowdHost {
     this.atmosphere = atmosphere;
     this.nav = new SidewalkNav(world.map.layout);
     this.social = new CrowdSocial(engine.i18n, this.bubbles, this.rng);
+    this.gestures = new CrowdGestures(engine.i18n, this);
     this.reactions = new CrowdReactions(engine.events, this, () => player.driving !== null);
     this.bubbles.onSay = (id, text) => {
       const p = this.byId.get(id);
@@ -267,6 +270,7 @@ export class Pedestrians implements GameSystem, CrowdContext, CrowdHost {
     this.social.update(dt, this.people, this.player, this.atmosphere.hour, this.atmosphere.weather.wetSky ? 'rain' : this.atmosphere.weather.falling ? 'snow' : 'dry', (p) => this.finished(p));
     this.play.update(dt, this);
     this.reactions.update(dt);
+    this.gestures.update(dt);
     this.dogs.update(dt, (x, z) => this.groundY(x, z), this.rng);
     this.bubbles.update(dt, (id, out) => {
       const p = this.byId.get(id);

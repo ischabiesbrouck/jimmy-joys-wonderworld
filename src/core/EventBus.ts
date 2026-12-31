@@ -142,6 +142,9 @@ export interface GameEvents {
   'backpack:changed': Record<string, never>;
   /** Someone said something (a speech bubble appeared): voices babble along. */
   'npc:say': { x: number; y: number; z: number; kid: boolean; text: string; id: number };
+  /** A brass band or a dance in the street (`turn`: which bar of the tune), and you lent someone a hand there. */
+  'street:sound': { kind: 'band' | 'beat'; x: number; y: number; z: number; turn: number };
+  'street:helped': { kind: string };
   /** A present was handed to someone (hearts!). */
   'npc:gift': { x: number; y: number; z: number };
   /** A bus or taxi opened its doors at the curb. */

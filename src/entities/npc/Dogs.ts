@@ -5,7 +5,10 @@ import type { Random } from '../../core/Random';
 import type { Pedestrian } from './Pedestrian';
 
 interface Dog {
-  owner: Pedestrian;
+  /** On the leash with someone, or (null) off on its own towards `goal`. */
+  owner: Pedestrian | null;
+  goal: { x: number; z: number };
+  run: number;
   pos: THREE.Vector3;
   heading: number;
   speed: number;
@@ -18,6 +21,9 @@ interface Dog {
   sniffTimer: number;
   wag: number;
 }
+
+/** A dog that got loose: whoever let it out says where it runs. */
+export type StrayDog = Pick<Dog, 'owner' | 'goal' | 'run' | 'pos' | 'scale'>;
 
 const MAX_DOGS = 10;
 const LEASH = 1.7;
@@ -89,14 +95,30 @@ export class Dogs {
   adopt(owner: Pedestrian, rng: Random): void {
     if (this.dogs.length >= MAX_DOGS || owner.dog) return;
     owner.dog = true;
-    this.dogs.push({
-      owner, pos: owner.pos.clone().add(new THREE.Vector3(0.8, 0, -0.4)), heading: owner.heading, speed: 0, phase: 0,
+    this.make(owner, owner.pos.clone().add(new THREE.Vector3(0.8, 0, -0.4)), owner.heading, rng);
+  }
+
+  /** A dog without a leash. */
+  stray(x: number, y: number, z: number, rng: Random): StrayDog {
+    return this.make(null, new THREE.Vector3(x, y, z), 0, rng);
+  }
+
+  letGo(dog: StrayDog): void {
+    const i = this.dogs.indexOf(dog as Dog);
+    if (i >= 0) this.dogs.splice(i, 1);
+  }
+
+  private make(owner: Pedestrian | null, pos: THREE.Vector3, heading: number, rng: Random): Dog {
+    const dog: Dog = {
+      owner, pos, heading, speed: 0, phase: 0, goal: { x: pos.x, z: pos.z }, run: 4,
       scale: rng.range(0.75, 1.3), color: new THREE.Color(rng.pick(COATS)), sniffX: 0, sniffZ: 0, sniffTimer: 0, wag: rng.range(0, 6),
-    });
+    };
+    this.dogs.push(dog);
+    return dog;
   }
 
   update(dt: number, groundY: (x: number, z: number) => number, rng: Random): void {
-    for (let i = this.dogs.length - 1; i >= 0; i--) if ((this.dogs[i] as Dog).owner.gone) this.dogs.splice(i, 1);
+    for (let i = this.dogs.length - 1; i >= 0; i--) if ((this.dogs[i] as Dog).owner?.gone) this.dogs.splice(i, 1);
     const n = this.dogs.length;
     this.dogs.forEach((d, i) => this.step(d, i, dt, groundY, rng));
     this.body.count = this.tail.count = n;
@@ -130,11 +152,14 @@ export class Dogs {
 
   private step(d: Dog, i: number, dt: number, groundY: (x: number, z: number) => number, rng: Random): void {
     const o = d.owner;
-    const moving = o.pose.stride > 0.2;
+    const moving = o ? o.pose.stride > 0.2 : Math.hypot(d.goal.x - d.pos.x, d.goal.z - d.pos.z) > 0.3;
     // Walk at heel (to the owner's right, a little ahead); sniff about when they stop.
     let tx: number;
     let tz: number;
-    if (moving) {
+    if (!o) {
+      tx = d.goal.x;
+      tz = d.goal.z;
+    } else if (moving) {
       tx = o.pos.x + Math.sin(o.heading) * 0.5 - Math.cos(o.heading) * 0.75;
       tz = o.pos.z + Math.cos(o.heading) * 0.5 + Math.sin(o.heading) * 0.75;
     } else {
@@ -151,7 +176,7 @@ export class Dogs {
     const dx = tx - d.pos.x;
     const dz = tz - d.pos.z;
     const dist = Math.hypot(dx, dz);
-    const want = dist < 0.15 ? 0 : Math.min(4, dist * 3);
+    const want = dist < 0.15 ? 0 : Math.min(o ? 4 : d.run, dist * 3);
     d.speed += (want - d.speed) * dampFactor(6, dt);
     if (dist > 0.01) {
       const step = Math.min(dist, d.speed * dt);
@@ -160,12 +185,14 @@ export class Dogs {
       if (d.speed > 0.2) d.heading = dampAngle(d.heading, Math.atan2(dx, dz), 8, dt);
     }
     // Never further than the leash allows.
-    const lx = d.pos.x - o.pos.x;
-    const lz = d.pos.z - o.pos.z;
-    const l = Math.hypot(lx, lz);
-    if (l > LEASH) {
-      d.pos.x = o.pos.x + (lx / l) * LEASH;
-      d.pos.z = o.pos.z + (lz / l) * LEASH;
+    if (o) {
+      const lx = d.pos.x - o.pos.x;
+      const lz = d.pos.z - o.pos.z;
+      const l = Math.hypot(lx, lz);
+      if (l > LEASH) {
+        d.pos.x = o.pos.x + (lx / l) * LEASH;
+        d.pos.z = o.pos.z + (lz / l) * LEASH;
+      }
     }
     d.pos.y += (groundY(d.pos.x, d.pos.z) - d.pos.y) * dampFactor(12, dt);
     d.phase += dt * d.speed * 9;
@@ -189,8 +216,12 @@ export class Dogs {
     this.tail.setColorAt(i, d.color);
 
     // Leash: owner's hand to the dog's collar.
-    const hand = o.look.scale;
     const p = this.leashPos;
+    if (!o) {
+      for (let k = 0; k < 6; k++) p[i * 6 + k] = [d.pos.x, d.pos.y + 0.3, d.pos.z][k % 3]!;
+      return;
+    }
+    const hand = o.look.scale;
     p[i * 6] = o.pos.x - Math.cos(o.heading) * 0.3 * hand;
     p[i * 6 + 1] = o.pos.y + 0.85 * hand;
     p[i * 6 + 2] = o.pos.z + Math.sin(o.heading) * 0.3 * hand;

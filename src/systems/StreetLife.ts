@@ -10,7 +10,7 @@ import type { Player } from '../entities/Player';
 import type { Poi } from '../world/city/Poi';
 import type { WorldGenerator } from '../world/WorldGenerator';
 
-type Act = 'musician' | 'icecream' | 'balloons' | 'statue' | 'picnic' | 'kite';
+type Act = 'musician' | 'icecream' | 'balloons' | 'statue' | 'picnic' | 'kite' | 'juggler' | 'painter';
 
 interface Scene {
   key: string;
@@ -28,6 +28,8 @@ interface Scene {
   next: number;
   /** The living statue's "frozen" pose timer. */
   frozen: number;
+  /** The juggler's balls. */
+  balls?: THREE.Object3D[];
   /** A flying kite and its string (kite scenes). */
   kite?: { kite: THREE.Object3D; string: THREE.Mesh; tail: THREE.Object3D[] };
 }
@@ -41,6 +43,8 @@ const LINES: Record<Act, string[]> = {
   statue: ['…', '😐', '😉'],
   picnic: ['🥪', '🍉', '🧃', '😋', '🍓?'],
   kite: ['🪁!', '🪁😄', '💨🪁', 'Wheee!'],
+  juggler: ['🤹', '🤹😄', '3… 4… 5!', 'Hopla!'],
+  painter: ['🎨', '🖌️', '🤔', '🎨😊'],
 };
 const FAN_LINES: Record<Act, string[]> = {
   musician: ['👏', '😍', '🎵', '👏👏'],
@@ -49,6 +53,8 @@ const FAN_LINES: Record<Act, string[]> = {
   statue: ['😮', '🤔', '😂', '👀'],
   picnic: ['😋', '🍉😋', '🥪👍', '😄', '🍪'],
   kite: ['😮🪁', '👏', '⬆️🪁', '😄'],
+  juggler: ['😮', '👏👏', '🤩', '👏😄'],
+  painter: ['😍', '🖼️', '🎨👍', '👀'],
 };
 
 /**
@@ -165,7 +171,7 @@ export class StreetLife implements GameSystem, CrowdContext {
       const rng = new Random(Math.abs(Math.round(poi.x) * 73856093 ^ Math.round(poi.z) * 19349663));
       if (!rng.chance(0.6)) continue;
       // Parks also get families picnicking and kids flying kites.
-      const acts: Act[] = poi.kind === 'park' ? ['picnic', 'kite', 'kite', 'musician', 'icecream', 'balloons'] : ['musician', 'musician', 'icecream', 'balloons', 'statue'];
+      const acts: Act[] = poi.kind === 'park' ? ['picnic', 'kite', 'kite', 'musician', 'icecream', 'balloons', 'painter', 'juggler'] : ['musician', 'juggler', 'icecream', 'balloons', 'statue', 'juggler', 'painter'];
       const act = rng.pick<Act>(acts);
       const scene = this.create(key, act, poi, rng);
       if (scene) this.scenes.push(scene);
@@ -230,6 +236,7 @@ export class StreetLife implements GameSystem, CrowdContext {
       slots.push({ x: sx, z: sz, facing: Math.atan2(at.x - sx, at.z - sz) });
     }
     let kiteParts: Scene['kite'];
+    let balls: Scene['balls'];
     switch (act) {
       case 'musician': {
         // Guitar (held), and the open case with a few coins.
@@ -376,6 +383,52 @@ export class StreetLife implements GameSystem, CrowdContext {
         kiteParts = { kite, string, tail };
         break;
       }
+      case 'juggler': {
+        star.perform('juggle', 1e9);
+        balls = [0xd8322a, 0xf2c230, 0x2f6fd6, 0x2f8f5b].map((c) => {
+          const b = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 10), a.material(c, { roughness: 0.45 }));
+          group.add(b);
+          return b;
+        });
+        const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.14, 16, 1, true), a.material(0x23262d, { roughness: 0.9, side: THREE.DoubleSide }));
+        hat.position.set(0.5, 0.07, 1.1);
+        const brim = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 6, 20).rotateX(Math.PI / 2).scale(1, 0.3, 1), a.material(0x23262d, { roughness: 0.9 }));
+        brim.position.set(0.5, 0.14, 1.1);
+        group.add(hat, brim);
+        break;
+      }
+      case 'painter': {
+        // An easel with a half-finished landscape; people look over the painter's shoulder.
+        star.perform('paint', 1e9);
+        const wood = a.material(0xa8744a, { roughness: 0.85 });
+        for (const [x, z, lean, tilt] of [[-0.3, 0.72, 0.1, -0.1], [0.3, 0.72, -0.1, -0.1], [0, 1.05, 0, 0.32]] as const) {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.75, 0.04), wood);
+          leg.position.set(x, 0.85, z);
+          leg.rotation.set(-tilt, 0, lean);
+          group.add(leg);
+        }
+        const board = new THREE.Group();
+        const layer = (w: number, h: number, color: number, y: number, z: number): THREE.Mesh => {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.012), a.material(color, { roughness: 0.9 }));
+          m.position.set(0, y, z);
+          return m;
+        };
+        board.add(layer(0.74, 0.56, 0xf7f3ea, 0, 0), layer(0.68, 0.27, 0x9cc7e6, 0.115, -0.006), layer(0.68, 0.13, 0x6f9f55, -0.085, -0.007), layer(0.68, 0.1, 0xd9b26a, -0.2, -0.008));
+        const sun = new THREE.Mesh(new THREE.CircleGeometry(0.045, 18).rotateY(Math.PI), a.material(0xf2c230, { roughness: 0.9 }));
+        sun.position.set(0.2, 0.17, -0.014);
+        board.add(sun);
+        board.position.set(0, 1.22, 0.64);
+        board.rotation.x = 0.14;
+        group.add(board);
+        slots.forEach((sl, k) => {
+          const side = [1.15, -1.15, 0.7][k]!;
+          const back = [0.35, 0.45, 1.35][k]!;
+          sl.x = at!.x + fz * side - fx * back;
+          sl.z = at!.z - fx * side - fz * back;
+          sl.facing = Math.atan2(at!.x + fx * 0.6 - sl.x, at!.z + fz * 0.6 - sl.z);
+        });
+        break;
+      }
       case 'statue': {
         // Silver from head to toe, on a little box.
         for (const c of [star.look.top, star.look.bottom, star.look.skin, star.look.hair, star.look.shoes]) c.setHex(0xc8ced6);
@@ -389,7 +442,7 @@ export class StreetLife implements GameSystem, CrowdContext {
     group.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) o.castShadow = true;
     });
-    const scene: Scene = { key, act, x: at.x, y, z: at.z, facing, group, star, fans: [], slots, t: 0, next: rng.range(1, 3), frozen: 0, kite: kiteParts };
+    const scene: Scene = { key, act, x: at.x, y, z: at.z, facing, group, star, fans: [], slots, t: 0, next: rng.range(1, 3), frozen: 0, kite: kiteParts, balls };
     // A couple of fans to start with.
     for (let k = 0; k < (act === 'statue' ? 1 : act === 'picnic' ? 3 : 2); k++) {
       const sl = slots[k];
@@ -412,6 +465,14 @@ export class StreetLife implements GameSystem, CrowdContext {
     // Arms busy while playing / handing out.
     if (s.act === 'musician' || s.act === 'kite') star.photoTimer = 0.5;
     if (s.kite) this.flyKite(s);
+    s.balls?.forEach((b, i) => {
+      // Four balls round from hand to hand, each on its own arc.
+      const turn = ((s.t * 7.5) / (Math.PI * 2) / 2 + i / 4) % 1;
+      const left = turn < 0.5;
+      const u = (left ? turn : turn - 0.5) * 2;
+      const x = (left ? 1 : -1) * (0.27 - 0.54 * u);
+      b.position.set(x * star.look.scale, (1.08 + Math.sin(u * Math.PI) * 1.05) * star.look.scale, 0.42 * star.look.scale);
+    });
     if (s.act === 'statue') {
       // Frozen... until you come close: then a wink and a little bow.
       if (near < 4 && s.frozen <= 0) {
@@ -430,6 +491,7 @@ export class StreetLife implements GameSystem, CrowdContext {
     if (fan && Math.random() < 0.6) {
       this.bubbles.say(fan.id, this.pick(FAN_LINES[s.act]), 2);
       if (s.act === 'musician' || s.act === 'statue') fan.waveTimer = 1.2;
+      if (s.act === 'juggler') fan.clapTimer = 2.2;
     }
     // Fans come and go: the first one leaves now and then, a new one arrives (the picnic family stays put).
     if (s.act === 'picnic') return;

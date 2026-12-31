@@ -412,6 +412,56 @@ export class Sfx {
     }
   }
 
+  /** Two bars of the band's march (two seconds): bass drum and snare, tubas on the beat, trumpets with the tune. */
+  band(at: Spot, turn: number): void {
+    const out = this.a.out('ambience', at, 'band', 3, 60);
+    if (!out) return;
+    const beat = 0.5;
+    const tune: ReadonlyArray<ReadonlyArray<[note: number, beats: number]>> = [
+      [[67, 0.5], [67, 0.5], [72, 1], [71, 0.5], [72, 0.5], [74, 1]],
+      [[76, 1], [74, 0.5], [72, 0.5], [74, 1], [67, 1]],
+      [[69, 0.5], [71, 0.5], [72, 1], [76, 0.5], [74, 0.5], [72, 1]],
+      [[71, 0.5], [72, 0.5], [74, 1], [72, 2]],
+      [[79, 1], [76, 0.5], [77, 0.5], [79, 1], [76, 1]],
+      [[77, 0.5], [76, 0.5], [74, 1], [71, 0.5], [72, 0.5], [74, 1]],
+      [[76, 0.5], [74, 0.5], [72, 1], [69, 1], [74, 1]],
+      [[71, 0.5], [74, 0.5], [71, 1], [72, 2]],
+    ];
+    const bass = [[48, 55], [48, 43], [45, 48], [43, 48], [48, 52], [41, 43], [45, 50], [43, 48]][turn % 8]!;
+    for (let b = 0; b < 4; b++) {
+      const t = b * beat;
+      if (b % 2 === 0) tone(this.a, out, { f0: 82, f1: 44, dur: 0.24, peak: 0.42, delay: t });
+      noise(this.a, out, { dur: 0.1, filter: 'highpass', f0: 1900, peak: b % 2 ? 0.16 : 0.07, delay: t });
+      noise(this.a, out, { dur: 0.06, filter: 'highpass', f0: 2300, peak: 0.05, delay: t + beat * 0.75 });
+      held(this.a, out, { type: 'triangle', f: hz(bass[b >> 1]! - (b % 2 ? 0 : 12)), dur: 0.26, peak: 0.13, delay: t, attack: 0.02, release: 0.08 });
+    }
+    let t = 0;
+    for (const [n, beats] of tune[turn % 8]!) {
+      for (const [f, peak] of [[hz(n), 0.06], [hz(n) * 1.004, 0.045], [hz(n - (n % 12 === 7 ? 3 : 4)), 0.03]] as const) {
+        held(this.a, out, { type: 'sawtooth', f, dur: beats * beat * 0.8, peak: peak * 2.2, delay: t, attack: 0.025, release: 0.06, formants: [900, 1500, 2500] });
+      }
+      t += beats * beat;
+    }
+  }
+
+  /** Two seconds of dance music out of a speaker. */
+  beat(at: Spot, turn: number): void {
+    const out = this.a.out('ambience', at, 'beat', 3, 45);
+    if (!out) return;
+    const root = [45, 41, 48, 43][turn % 4]!;
+    const chord = [[57, 60, 64], [57, 60, 65], [55, 60, 64], [55, 59, 62]][turn % 4]!;
+    const lead = [[76, 79, 76, 74], [77, 76, 72, 74], [76, 72, 79, 76], [74, 71, 74, 79]][turn % 4]!;
+    for (let b = 0; b < 4; b++) {
+      const t = b * 0.5;
+      tone(this.a, out, { f0: 125, f1: 46, dur: 0.2, peak: 0.42, delay: t });
+      if (b % 2) noise(this.a, out, { dur: 0.13, filter: 'bandpass', f0: 1700, q: 0.8, peak: 0.2, delay: t });
+      noise(this.a, out, { dur: 0.04, filter: 'highpass', f0: 7000, peak: 0.07, delay: t + 0.25 });
+      tone(this.a, out, { type: 'triangle', f0: hz(root + (b === 3 ? 12 : 0)), dur: 0.2, peak: 0.24, delay: t + 0.25, lowpass: 420 });
+      for (const n of chord) if (b % 2 === 0) tone(this.a, out, { type: 'square', f0: hz(n), dur: 0.17, peak: 0.035, delay: t + 0.25, lowpass: 1900 });
+      if (turn >= 4) pluck(this.a, out, hz(lead[b]!), t + (b % 2 ? 0.125 : 0), 0.09, 0.3);
+    }
+  }
+
   /** Picking up a coin: a bright two-note "ka-ching" (a bigger sparkle for a stack). */
   coin(big: boolean): void {
     const out = this.a.out('ui', undefined, 'coin', 3);

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, dampAngle, dampFactor, wrapAngle } from '../../core/MathUtils';
 import { isElder } from './CrowdPlanner';
 import type { Poi } from '../../world/city/Poi';
+import { GESTURES, type Gesture } from './Gestures';
 import { stepRate } from './NpcMotion';
 import type { NpcLook, NpcPose } from './NpcRenderer';
 import type { Waypoint } from './SidewalkNav';
@@ -98,6 +99,9 @@ export class Pedestrian {
   pray = 0;
   orans = 0;
   kneel = 0;
+  /** Doing something with their hands (seconds left): phoning, stretching, tying a lace (see Gestures). */
+  gesture: Gesture | null = null;
+  private gestureTimer = 0;
   group: ChatGroup | null = null;
   /** Walking a dog (the dog system follows this person). */
   dog = false;
@@ -131,6 +135,13 @@ export class Pedestrian {
     return this.state === 'sit' || this.state === 'chat' || this.state === 'enter' || this.state === 'play' || this.state === 'fallen' || this.dodgeTimer > 0;
   }
 
+  /** Do something for `seconds` (null: stop). */
+  perform(g: Gesture | null, seconds = 0): void {
+    if (g !== this.gesture) this.pose.actT = 0;
+    this.gesture = g;
+    this.gestureTimer = seconds;
+  }
+
   setRoute(path: Waypoint[], target: Poi): void {
     this.path = path;
     this.wp = 0;
@@ -150,6 +161,15 @@ export class Pedestrian {
     this.danceTimer = Math.max(0, this.danceTimer - dt);
     this.lookUpTimer = Math.max(0, this.lookUpTimer - dt);
     this.heroCooldown -= dt;
+    if (this.gesture) {
+      this.gestureTimer -= dt;
+      const stop = this.gestureTimer <= 0 || this.state === 'fallen' || this.state === 'enter' || this.dodgeTimer > 0 || this.danceTimer > 0;
+      if (stop) {
+        if (this.gesture === 'point' && this.state !== 'chat' && this.waveTimer <= 0) this.face = null;
+        this.gesture = null;
+      }
+    }
+    const busyHere = this.gesture !== null && GESTURES[this.gesture].stands;
     this.appear = this.state === 'enter' ? this.appear - dt * 1.6 : Math.min(1, this.appear + dt * 2.5);
     if (this.appear <= 0 && this.state === 'enter') this.gone = true;
 
@@ -165,7 +185,7 @@ export class Pedestrian {
       speed = 3.4;
       desired = Math.atan2(this.dodge.x, this.dodge.y);
       if (this.dodgeTimer <= 0 && this.target) ctx.reroute(this);
-    } else if (this.state === 'walk' && this.waveTimer <= 0 && this.danceTimer <= 0) {
+    } else if (this.state === 'walk' && this.waveTimer <= 0 && this.danceTimer <= 0 && !busyHere) {
       const wp = this.path[this.wp];
       if (!wp) {
         ctx.arrive(this);
@@ -228,7 +248,7 @@ export class Pedestrian {
     }
 
     // Sitters stay facing forward on the bench; everyone else turns to whoever they talk or wave to.
-    if (this.face && this.state !== 'sit' && (this.waveTimer > 0 || this.danceTimer > 0 || this.state === 'chat')) {
+    if (this.face && this.state !== 'sit' && (this.waveTimer > 0 || this.danceTimer > 0 || this.state === 'chat' || this.gesture === 'point')) {
       desired = Math.atan2(this.face.x - this.pos.x, this.face.z - this.pos.z);
     }
     this.heading = dampAngle(this.heading, desired, speed > 2.5 ? 12 : 7, dt);
@@ -264,6 +284,16 @@ export class Pedestrian {
     pose.pray = (pose.pray ?? 0) + (this.pray - (pose.pray ?? 0)) * dampFactor(5, dt);
     pose.orans = (pose.orans ?? 0) + (this.orans - (pose.orans ?? 0)) * dampFactor(4, dt);
     pose.kneel = (pose.kneel ?? 0) + (this.kneel - (pose.kneel ?? 0)) * dampFactor(5, dt);
+    // One gesture makes way for the next.
+    const act = this.gesture !== null && this.waveTimer <= 0 && this.clapTimer <= 0 ? this.gesture : null;
+    if (act && act !== pose.act && (pose.actW ?? 0) < 0.06) {
+      pose.act = act;
+      pose.actT = 0;
+    }
+    pose.actT = (pose.actT ?? 0) + dt;
+    pose.actW = (pose.actW ?? 0) + ((act !== null && act === pose.act ? 1 : 0) - (pose.actW ?? 0)) * dampFactor(act === 'throw' || act === 'sneeze' ? 14 : 6.5, dt);
+    const joy = pose.act === 'cheer' ? Math.abs(Math.sin(pose.actT * 5.5)) * 0.13 : pose.act === 'skip' ? Math.abs(Math.sin(pose.phase)) * 0.1 * Math.min(1, pose.stride) : 0;
+    pose.hop = this.state === 'sit' ? 0 : joy * pose.actW;
     // Umbrella up (at a bus stop you stand under the shelter).
     if (this.umbrella) {
       this.wetFor = clamp(this.wetFor + (skies.wet ? dt : -dt), 0, 5);
@@ -301,7 +331,8 @@ export class Pedestrian {
     // Talking moves the mouth; a wave comes with a little open smile.
     const speaking = Math.max(pose.talk > 0.3 ? pose.talk * 0.6 : 0, Math.min(1, this.speakTimer * 5));
     const chatter = (0.5 + 0.5 * Math.sin(pose.time * 13 + this.id)) * speaking;
-    pose.mouth = Math.max(chatter, pose.wave * 0.35, (pose.dance ?? 0) * 0.4, (pose.clap ?? 0) * 0.35);
+    const open = pose.act === 'laugh' ? 0.5 + 0.3 * Math.sin(pose.time * 17) : pose.act === 'yawn' ? Math.sin(clamp((pose.actT - 0.2) / 2, 0, 1) * Math.PI) : pose.act === 'cheer' ? 0.6 : 0;
+    pose.mouth = Math.max(chatter, open * pose.actW, pose.wave * 0.35, (pose.dance ?? 0) * 0.4, (pose.clap ?? 0) * 0.35);
   }
 
   /** A car within ~18 m heading this way (used before stepping onto a crosswalk). */

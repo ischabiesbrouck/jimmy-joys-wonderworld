@@ -3,6 +3,7 @@ import { smoothstep } from '../../core/MathUtils';
 import { footRoll } from '../AvatarAnimator';
 import { MOCAP_JOINTS, MocapLibrary, type MocapClipName, nlerp } from '../MocapLibrary';
 import { SHIN, SOLE, THIGH } from './NpcModel';
+import type { Gesture } from './Gestures';
 import type { NpcLook, NpcPose } from './NpcRenderer';
 
 /** Joint indices into a pose (the order of MOCAP_JOINTS). */
@@ -204,6 +205,7 @@ export class NpcMotion {
         this.to(J.elbowL + side * 2, -1.75, 0, 0, orans);
       }
     }
+    if (pose.act && (pose.actW ?? 0) > 0.002) this.gesture(pose.act, pose.actW!, pose.actT ?? 0, t, pose);
     if (pose.wave > 0) this.wave(lib, t, pose.wave);
     if (clap > 0) this.clapping(t, clap, 2.3 + s1 * 0.9);
     // The left hand holds the umbrella up in front of the shoulder.
@@ -320,6 +322,154 @@ export class NpcMotion {
     }
     this.to(J.armR, 0, 0, -2.6, w);
     this.to(J.elbowR, -0.35 + 0.5 * Math.sin(t * 9), 0, 0, w);
+  }
+
+  /** One of the small things people do (see Gestures): `w` how much, `at` seconds since they began. */
+  private gesture(g: Gesture, w: number, at: number, t: number, pose: NpcPose): void {
+    const both = (x: number, y: number, z: number, elbow: number, weight = w): void => {
+      for (let side = 0; side < 2; side++) {
+        const s = side ? -1 : 1;
+        this.to(J.armL + side * 2, x, s * y, s * z, weight);
+        this.to(J.elbowL + side * 2, elbow, 0, 0, weight);
+      }
+    };
+    const right = (x: number, y: number, z: number, elbow: number, weight = w): void => {
+      this.to(J.armR, x, y, -z, weight);
+      this.to(J.elbowR, elbow, 0, 0, weight);
+    };
+    const bend = (torso: number, head: number): void => {
+      this.post(J.torso, torso * w);
+      this.post(J.head, head * w);
+    };
+    switch (g) {
+      case 'stretch': {
+        const up = smoothstep(0, 0.7, at);
+        both(-2.75 * up, 0, 0.16, -0.35);
+        bend(-0.13 * up, -0.2 * up);
+        this.pre(J.torso, 0, 0, Math.sin(at * 2) * 0.16 * w * up);
+        break;
+      }
+      case 'phone':
+        right(-0.62, 0.1, 0.42, -2.35);
+        this.pre(J.head, 0, 0, -0.1 * w);
+        break;
+      case 'text':
+        right(-0.62 + Math.sin(t * 5) * 0.015, 0.42, 0.02, -1.35);
+        this.post(J.head, 0.34 * w);
+        break;
+      case 'drink': {
+        // Holding the cup in front, and now and then a sip.
+        const sip = smoothstep(0.55, 0.85, Math.sin(at * 1.25 - 0.6));
+        right(-0.42 - sip * 0.42, 0.3 + sip * 0.22, 0.05, -1.3 - sip * 0.95);
+        this.post(J.head, -0.16 * sip * w);
+        break;
+      }
+      case 'point':
+        right(-1.5, 0.05, 0.02, -0.06);
+        break;
+      case 'tie': {
+        // Down on one knee, both hands at the shoe.
+        const busy = Math.sin(t * 7) * 0.07;
+        this.to(J.body, 0.1, 0, 0, w);
+        this.post(J.torso, 0.72 * w);
+        this.post(J.head, 0.2 * w);
+        this.to(J.legL, -1.55, 0, 0.05, w);
+        this.to(J.kneeL, 1.62, 0, 0, w);
+        this.to(J.ankleL, -0.17, 0, 0, w);
+        this.to(J.legR, -0.28, 0, -0.05, w);
+        this.to(J.kneeR, 1.72, 0, 0, w);
+        this.to(J.ankleR, 0.55, 0, 0, w);
+        both(-1.0 + busy, -0.2, 0.0, -0.3 - busy);
+        break;
+      }
+      case 'laugh': {
+        const shake = Math.sin(at * 17) * 0.035;
+        both(-0.4, -0.55, 0.05, -1.4 + shake * 2);
+        bend(0.13 + shake, -0.12 + shake);
+        break;
+      }
+      case 'watch':
+        this.to(J.armL, -0.72, -0.62, 0.05, w);
+        this.to(J.elbowL, -1.45, 0, 0, w);
+        this.post(J.head, 0.36 * w);
+        this.pre(J.head, 0, 0.16 * w, 0);
+        break;
+      case 'sneeze': {
+        // Aah… aah… and out it comes, into the elbow.
+        const back = smoothstep(0, 0.6, at) * (1 - smoothstep(0.68, 0.76, at));
+        const out = smoothstep(0.7, 0.78, at) * (1 - smoothstep(1.05, 1.5, at));
+        right(-0.55 - out * 0.75, 0.55 + out * 0.3, 0.05, -1.9, w * Math.max(back * 0.8, out));
+        bend(-0.12 * back + 0.42 * out, -0.28 * back + 0.3 * out);
+        break;
+      }
+      case 'yawn': {
+        const wide = smoothstep(0.1, 0.7, at) * (1 - smoothstep(1.7, 2.3, at));
+        right(-0.95, 0.5, 0.02, -2.15, w * wide);
+        bend(-0.06 * wide, -0.2 * wide);
+        break;
+      }
+      case 'shade':
+        right(-1.75, -0.12, 0.55, -2.0);
+        this.pre(J.head, 0, Math.sin(at * 1.4) * 0.35 * w, 0);
+        break;
+      case 'skip': {
+        const swing = Math.sin(pose.phase);
+        const knee = Math.max(0, swing);
+        const other = Math.max(0, -swing);
+        const go = w * Math.min(1, pose.stride);
+        this.pre(J.legL, -0.5 * knee * go, 0, 0);
+        this.pre(J.legR, -0.5 * other * go, 0, 0);
+        this.post(J.kneeL, 0.5 * knee * go);
+        this.post(J.kneeR, 0.5 * other * go);
+        this.pre(J.armL, -0.55 * other * go, 0, 0.18 * go);
+        this.pre(J.armR, -0.55 * knee * go, 0, -0.18 * go);
+        break;
+      }
+      case 'cheer':
+        both(-2.7 + Math.sin(at * 11) * 0.18, 0, -0.42, -0.3);
+        this.post(J.head, -0.15 * w);
+        break;
+      case 'juggle':
+        for (let side = 0; side < 2; side++) {
+          const s = side ? -1 : 1;
+          this.to(J.armL + side * 2, -0.35, -s * 0.12, s * 0.08, w);
+          this.to(J.elbowL + side * 2, -1.35 - Math.sin(at * 7.5 + side * Math.PI) * 0.28, 0, 0, w);
+        }
+        this.post(J.head, -0.22 * w);
+        break;
+      case 'horn':
+        both(-1.05, -0.42, 0.12, -1.35);
+        this.post(J.head, -0.06 * w);
+        break;
+      case 'drum':
+        for (let side = 0; side < 2; side++) {
+          const s = side ? -1 : 1;
+          this.to(J.armL + side * 2, -0.32, -s * 0.2, s * 0.22, w);
+          this.to(J.elbowL + side * 2, -1.2 - Math.max(0, Math.sin(at * 12.6 + side * Math.PI)) * 0.42, 0, 0, w);
+        }
+        break;
+      case 'flag':
+        right(-2.5, 0, 0.12, -0.35);
+        break;
+      case 'carry':
+        both(-0.55, -0.3, 0.05, -1.3);
+        break;
+      case 'reach':
+        both(-1.2 * Math.sin(Math.min(1, at / 1.2) * Math.PI), 0.05, 0.1, -0.2);
+        bend(0.7 * Math.sin(Math.min(1, at / 1.2) * Math.PI), 0);
+        break;
+      case 'throw': {
+        const wind = 1 - smoothstep(0.15, 0.35, at);
+        right(-2.2 * wind - 1.1 * (1 - wind), 0, 0.15, -1.5 * wind - 0.15);
+        this.post(J.torso, (0.22 - 0.35 * wind) * w);
+        break;
+      }
+      case 'paint':
+        right(-1.15 + Math.sin(at * 1.9) * 0.16, 0.18 + Math.sin(at * 1.1) * 0.16, 0.05, -0.65);
+        this.to(J.armL, -0.4, -0.35, 0.05, w);
+        this.to(J.elbowL, -1.4, 0, 0, w);
+        break;
+    }
   }
 
   /** Clapping: forearms up in front, the palms meeting `rate` times a second. */

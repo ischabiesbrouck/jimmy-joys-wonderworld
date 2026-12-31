@@ -120,6 +120,7 @@ export class Quests implements GameSystem, CrowdContext {
       ev.on('drive:points', ({ points }) => this.set('tidy', Math.max(this.progress.get('tidy') ?? 0, points))),
       ev.on('church:visited', ({ count }) => this.set('churches', Math.max(this.progress.get('churches') ?? 0, count))),
       ev.on('church:mass', () => add('mass')),
+      ev.on('street:helped', () => add('street')),
       ev.on('flight:landed', () => add('fly')),
       ev.on('player:dance', () => add('dance')),
       ev.on('pet:adopt', () => add('pet')),

@@ -35,6 +35,7 @@ import { Pedestrians } from './systems/Pedestrians';
 import { Phone } from './systems/Phone';
 import { SaberSecret } from './systems/SaberSecret';
 import { SaberShow } from './systems/SaberShow';
+import { StreetEvents } from './systems/StreetEvents';
 import { StreetLife } from './systems/StreetLife';
 import { Money } from './systems/Money';
 import { CityServices } from './systems/CityServices';
@@ -247,6 +248,10 @@ async function bootstrap(): Promise<void> {
   const story = new Story(engine, world, player, { cast, alps, vehicles, cameraRig, racing, games, money, atmosphere, interiors, loading: loadingScreen });
   engine.addSystem(story);
   phone.story = story;
+  // Every now and then something happens in the street around you.
+  const streetEvents = new StreetEvents(engine, world, player, { pedestrians, traffic, atmosphere });
+  streetEvents.quiet = () => racing.active || games.active || story.engaged;
+  engine.addSystem(streetEvents);
   // Points for driving tidily.
   const driveScore = new DriveScore(engine, world, player, traffic);
   driveScore.free = () => racing.active || games.active || inCircuit(player.renderPosition.x, player.renderPosition.z);
