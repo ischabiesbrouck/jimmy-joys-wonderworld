@@ -12,7 +12,7 @@ import { type CrowdContext, type Hazard, Pedestrian } from '../entities/npc/Pede
 import { walkY } from '../entities/npc/SidewalkNav';
 import { SpeechBubbles } from '../entities/npc/SpeechBubbles';
 import type { Player } from '../entities/Player';
-import { el } from '../ui/dom';
+import { el, sideNotices } from '../ui/dom';
 import { icon } from '../ui/icons';
 import type { MapGoal } from '../ui/map/MapGoals';
 import type { WorldGenerator } from '../world/WorldGenerator';
@@ -108,7 +108,7 @@ export class Jobs implements GameSystem, CrowdContext {
     this.drops.frustumCulled = false;
     this.group.add(this.beam, this.drops, this.renderer.group, this.bubbles.group);
     engine.scene.add(this.group);
-    this.card = el('div', 'job-card', engine.uiRoot);
+    this.card = el('div', 'job-card', sideNotices(engine.uiRoot));
     this.card.hidden = true;
   }
 

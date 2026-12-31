@@ -19,7 +19,7 @@ import { LANDMARK_ENTRANCES } from '../interiors/Entrances';
 import { CHANGED_BELOW, respond } from '../sim/SocietySim';
 import { type Choice, ChoicePanel } from '../ui/ChoicePanel';
 import { CommunityPanel } from '../ui/CommunityPanel';
-import { el } from '../ui/dom';
+import { el, sideNotices } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { InsightCard } from '../ui/InsightCard';
 import type { MapGoal } from '../ui/map/MapGoals';
@@ -208,7 +208,7 @@ export class Community implements GameSystem, CrowdContext {
     engine.scene.add(this.group);
     this.panel = new ChoicePanel(engine.uiRoot, () => this.closeTalk());
     this.app = new CommunityPanel(engine.uiRoot, engine.i18n, this);
-    this.meters = el('div', 'community-meters', engine.uiRoot);
+    this.meters = el('div', 'community-meters', sideNotices(engine.uiRoot));
     this.meters.innerHTML = `<div class="community-meters__row" data-k="mood">${icon('smile')}<i><b></b></i></div><div class="community-meters__row" data-k="society">${icon('home')}<i><b></b></i></div>`;
     this.beam = new THREE.Mesh(
       new THREE.CylinderGeometry(0.35, 0.6, 7, 16, 1, true),

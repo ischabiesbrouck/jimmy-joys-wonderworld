@@ -13,7 +13,7 @@ import { type CrowdContext, type Hazard, Pedestrian } from '../entities/npc/Pede
 import { walkY } from '../entities/npc/SidewalkNav';
 import { SpeechBubbles } from '../entities/npc/SpeechBubbles';
 import type { Player } from '../entities/Player';
-import { el } from '../ui/dom';
+import { el, sideNotices } from '../ui/dom';
 import { icon } from '../ui/icons';
 import type { MapGoal } from '../ui/map/MapGoals';
 import { WEB_SHRINE } from '../world/city/Landmarks';
@@ -143,7 +143,7 @@ export class WebHero implements GameSystem, CrowdContext {
       forearm.add(g);
       this.shooters.push(g);
     }
-    this.chip = el('div', 'hero-chip', engine.uiRoot);
+    this.chip = el('div', 'hero-chip', sideNotices(engine.uiRoot));
     this.chip.hidden = true;
     this.pop = el('div', 'hero-pop', engine.uiRoot);
     this.pop.hidden = true;

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { el } from '../../ui/dom';
+import { el, notices } from '../../ui/dom';
 
 /** 83.24 → "1:23,2" (tenths only when asked for). */
 export function clock(seconds: number, tenths = false): string {
@@ -12,8 +12,6 @@ export function clock(seconds: number, tenths = false): string {
 /** One figure on the card: what it is, how much, and whether it needs attention. */
 export type Cell = readonly [label: string, value: string, low?: boolean];
 
-let open = 0;
-
 /**
  * What a race, a small game or a task has to tell while it's going on: a few
  * figures in a row at the top of the screen, and now and then a word in the middle.
@@ -21,13 +19,11 @@ let open = 0;
 export class PlayCard {
   private readonly root: HTMLElement;
   private readonly pop: HTMLElement;
-  private readonly parent: HTMLElement;
   private text = '';
   private up = false;
 
   constructor(parent: HTMLElement) {
-    this.parent = parent;
-    this.root = el('div', 'play-card', parent);
+    this.root = el('div', 'play-card', notices(parent));
     this.root.hidden = true;
     this.pop = el('div', 'hero-pop play-pop', parent);
     this.pop.setAttribute('role', 'status');
@@ -75,9 +71,7 @@ export class PlayCard {
   private toggle(on: boolean): void {
     if (on === this.up) return;
     this.up = on;
-    open += on ? 1 : -1;
     this.root.hidden = !on;
-    this.parent.classList.toggle('has-play-card', open > 0);
   }
 }
 

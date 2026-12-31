@@ -16,7 +16,7 @@ import { OUTFITS } from '../entities/Wardrobe';
 import { INTERIOR_LAYER } from '../interiors/InteriorKit';
 import { FLAG, hash, isIndex, type Member, type PlayerState, POSES, type Sky } from '../net/protocol';
 import { HOST_ID, Session } from '../net/Session';
-import { el } from '../ui/dom';
+import { el, notices } from '../ui/dom';
 import type { LoadingScreen } from '../ui/LoadingScreen';
 import type { MapGoal } from '../ui/map/MapGoals';
 import type { WorldGenerator } from '../world/WorldGenerator';
@@ -76,7 +76,7 @@ export class Multiplayer implements GameSystem {
     this.lift = new RideAlong(engine, world, player, parts.cameraRig, this.friends, (f) => this.nameOf(f.name));
     this.bubbles.group.traverse((o) => o.layers.enable(INTERIOR_LAYER));
     engine.scene.add(this.bubbles.group);
-    this.notice = el('div', 'toast toast--together', engine.uiRoot);
+    this.notice = el('div', 'toast toast--together', notices(engine.uiRoot));
     this.notice.setAttribute('role', 'status');
 
     const s = this.session;

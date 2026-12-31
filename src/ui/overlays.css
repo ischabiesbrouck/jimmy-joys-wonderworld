@@ -84,8 +84,6 @@
 
 .community-meters,
 .hero-chip {
-  position: absolute;
-  right: var(--safe-right);
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--paper);
@@ -95,7 +93,6 @@
 
 /* How the neighbours feel, and how the neighbourhood is doing. */
 .community-meters {
-  top: calc(var(--info-top) + 52px);
   display: grid;
   gap: 5px;
   padding: 8px 12px;
@@ -133,7 +130,6 @@
 
 /* The web hero's points. */
 .hero-chip {
-  top: calc(var(--info-top) + 124px);
   display: flex;
   align-items: center;
   gap: 7px;
@@ -146,9 +142,6 @@
 
 /* The job you're on: how far along, and (with fresh bread) how long it stays warm. */
 .job-card {
-  position: absolute;
-  top: calc(var(--info-top) + 172px);
-  right: var(--safe-right);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -233,9 +226,6 @@
 
 /* "Quest done!" with its sticker. */
 .quest-banner {
-  position: fixed;
-  top: calc(var(--info-top) + 62px);
-  left: 50%;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -246,11 +236,9 @@
   border-radius: var(--radius);
   background: var(--paper);
   box-shadow: var(--shadow);
-  transform: translateX(-50%);
   opacity: 0;
   transition: opacity 200ms;
   pointer-events: none;
-  z-index: 15;
 }
 
 .quest-banner.is-in {
@@ -274,19 +262,10 @@
   font-size: 15px;
 }
 
-/* During a flight: watch the plane from outside. */
-.flight-view-btn {
-  position: fixed;
-  top: calc(var(--info-top) + 62px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 12;
-}
-
 /* What the round "use" button does, above it. */
 .touch__what {
   position: absolute;
-  left: 50%;
+  inset-inline-end: 0;
   bottom: calc(100% + 8px);
   width: max-content;
   max-width: 200px;
@@ -298,7 +277,15 @@
   font-size: 15px;
   font-weight: 700;
   line-height: 1.25;
-  transform: translateX(-50%);
+}
+
+/* A phone on its side: beside the button. */
+@media (max-height: 520px) {
+  .touch__what {
+    inset-inline-end: calc(100% + 8px);
+    bottom: 50%;
+    transform: translateY(50%);
+  }
 }
 
 .stamina .icon {
@@ -494,6 +481,7 @@
 .phone__app {
   display: grid;
   justify-items: center;
+  align-content: start;
   gap: 6px;
   padding: 0;
   border: 0;
@@ -1030,7 +1018,28 @@
 
 @media (max-height: 560px) and (min-width: 660px) {
   .phone__apps {
-    grid-template-columns: repeat(8, 1fr);
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px 4px;
+  }
+
+  .phone__app {
+    gap: 3px;
+    line-height: 1.2;
+  }
+
+  .phone__app i {
+    width: 50px;
+    height: 50px;
+    border-radius: 15px;
+  }
+
+  .phone__app .icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  .phone__call {
+    min-height: 48px;
   }
 
   .phone__services {
@@ -1216,14 +1225,27 @@
   height: 100%;
 }
 
-/* Touch: the jump button lives bottom right, so the map sits under the toolbar instead. */
+/* Touch: the thumbs live at the bottom, so the map sits at the top right, under the clock. */
 .mini-map-layer.is-touch .mini-map {
-  top: calc(var(--safe-top) + 66px);
-  right: auto;
+  --map: 124px;
+  top: calc(var(--safe-top) + 52px);
   bottom: auto;
-  left: var(--safe-left);
-  width: 124px;
-  height: 124px;
+  width: var(--map);
+  height: var(--map);
+}
+
+@media (max-height: 520px) {
+  .mini-map-layer.is-touch .mini-map {
+    --map: 88px;
+  }
+}
+
+/* An upright phone: in the corner beside the buttons (the clock is on the left there). */
+@media (max-width: 520px) {
+  .mini-map-layer.is-touch .mini-map {
+    --map: min(100px, calc(100vw - 258px - var(--safe-left) - var(--safe-right)));
+    top: var(--safe-top);
+  }
 }
 
 .world-map {

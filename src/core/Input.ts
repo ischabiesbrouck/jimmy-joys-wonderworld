@@ -1,8 +1,9 @@
 import { INPUT } from '../config/gameplay';
 import { listen } from '../ui/dom';
+import { Controls } from './Controls';
 import type { EventBus } from './EventBus';
 import type { I18n } from './I18n';
-import { TouchInput } from './TouchInput';
+import { TouchInput, type TouchMode } from './TouchInput';
 
 export type InputDevice = 'keyboard' | 'gamepad' | 'touch';
 
@@ -108,6 +109,8 @@ export class Input {
     sledPressed: false,
   };
   device: InputDevice = 'keyboard';
+  /** How the player likes the controls (see the settings page). */
+  readonly controls: Controls;
   /** In the menu Tab moves on to the next choice, as in any other page. */
   tabMoves = false;
 
@@ -140,6 +143,7 @@ export class Input {
   private waitingL = 0;
 
   private readonly canvas: HTMLCanvasElement;
+  private readonly uiRoot: HTMLElement;
   private readonly events: EventBus;
   private readonly touch: TouchInput;
   private readonly cleanups: Array<() => void> = [];
@@ -147,7 +151,11 @@ export class Input {
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement, events: EventBus, i18n: I18n) {
     this.canvas = canvas;
     this.events = events;
-    this.touch = new TouchInput(uiRoot, { jump: i18n.t('jump'), use: i18n.t('use') }, () => this.setDevice('touch'));
+    this.uiRoot = uiRoot;
+    this.controls = new Controls(uiRoot);
+    const t = i18n.t.bind(i18n);
+    const labels = { jump: t('jump'), use: t('use'), roll: t('roll'), gas: t('touchGas'), brake: t('touchBrake'), steer: t('touchSteer'), up: t('touchUp'), down: t('touchDown') };
+    this.touch = new TouchInput(uiRoot, labels, this.controls, () => this.setDevice('touch'));
 
     this.cleanups.push(
       listen<KeyboardEvent>(window, 'keydown', (e) => this.onKeyDown(e)),
@@ -159,7 +167,14 @@ export class Input {
       listen<WheelEvent>(canvas, 'wheel', (e) => this.onWheel(e), { passive: false }),
       listen<MouseEvent>(canvas, 'contextmenu', (e) => e.preventDefault()),
       events.on('action:prompt', ({ prompt }) => this.touch.setUse(prompt && !prompt.hint ? prompt : null)),
+      events.on('state:changed', () => this.touch.release()),
+      events.on('vehicle:bump', ({ strength }) => this.device === 'touch' && this.controls.buzz(20 + Math.min(1, strength) * 50)),
     );
+  }
+
+  /** On a touch screen: walking, driving and flying each have their own buttons. */
+  set steering(mode: TouchMode) {
+    this.touch.setMode(mode);
   }
 
   get pointerLocked(): boolean {
@@ -241,7 +256,11 @@ export class Input {
       jumpHeld ||= t.jumpHeld;
       jumpPressed ||= t.jumpPressed;
       interactPressed ||= t.interactPressed;
+      rollPressed ||= t.rollPressed;
+      zoom += t.pinch * INPUT.pinchZoomScale;
     }
+    lookX *= this.controls.lookFactor;
+    lookY *= this.controls.lookFactor * (this.controls.choices.invert ? -1 : 1);
 
     // Diagonals (and combined devices) never exceed full speed.
     const len = Math.hypot(moveX, moveY);
@@ -311,6 +330,7 @@ export class Input {
   private setDevice(device: InputDevice): void {
     if (device === this.device) return;
     this.device = device;
+    this.uiRoot.classList.toggle('is-touch', device === 'touch');
     this.events.emit('input:device', { device });
   }
 

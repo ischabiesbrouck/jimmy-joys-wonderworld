@@ -31,6 +31,9 @@
   --safe-bottom: max(14px, env(safe-area-inset-bottom));
   /* On a narrow screen the time and coins sit under the buttons, and all below them moves down. */
   --info-top: var(--safe-top);
+  /* How high the little bars sit above the bottom edge, and how big the buttons for the thumbs are. */
+  --low: 66px;
+  --tb: 1;
 }
 
 @media (max-width: 520px) {
@@ -295,6 +298,7 @@ kbd {
 
 .toolbar {
   position: absolute;
+  z-index: 13;
   top: var(--safe-top);
   left: var(--safe-left);
   display: flex;
@@ -407,6 +411,13 @@ kbd {
     margin-left: 0;
     padding: 3px 0 0;
     border-left: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  #ui .hud__info {
+    right: auto;
+    left: var(--safe-left);
   }
 }
 
@@ -569,25 +580,19 @@ kbd {
 }
 
 .action-prompt {
-  bottom: calc(var(--safe-bottom) + 90px);
+  bottom: calc(var(--safe-bottom) + var(--low) + 24px);
 }
 
 /* In the taxi: "To the airport" sits just above the "Stop here" prompt. */
 .taxi-dest {
-  bottom: calc(var(--safe-bottom) + 150px);
+  bottom: calc(var(--safe-bottom) + var(--low) + 84px);
   cursor: pointer;
 }
 
 .toast {
-  top: calc(var(--info-top) + 62px);
   opacity: 0;
   transition: opacity 0.15s;
   pointer-events: none;
-}
-
-/* Below the other notices, so they never cover each other. */
-.toast--together {
-  top: calc(var(--info-top) + 118px);
 }
 
 .toast.is-visible {
@@ -598,7 +603,7 @@ kbd {
 .stamina {
   position: absolute;
   left: 50%;
-  bottom: calc(var(--safe-bottom) + 66px);
+  bottom: calc(var(--safe-bottom) + var(--low));
   width: min(240px, 50vw);
   height: 12px;
   transform: translateX(-50%);
@@ -620,7 +625,7 @@ kbd {
 }
 
 .stamina.stamina--fuel {
-  bottom: calc(var(--safe-bottom) + 84px);
+  bottom: calc(var(--safe-bottom) + var(--low) + 18px);
 }
 
 .stamina--fuel .stamina__fill,
@@ -634,29 +639,57 @@ kbd {
 
 /* ---------- Touch controls ---------- */
 
+#ui.is-small {
+  --tb: 0.85;
+}
+
+#ui.is-big {
+  --tb: 1.2;
+}
+
+@media (max-width: 420px) {
+  #ui.is-big {
+    --tb: 1.06;
+  }
+}
+
+/* An upright phone: the bars go above the thumbs. */
+@media (max-width: 520px) {
+  #ui.is-touch {
+    --low: calc(172px * var(--tb));
+  }
+}
+
+/* Everything is placed from the "start" and "end" side, so left-handed only has to turn the direction round. */
 .touch {
   position: absolute;
   inset: 0;
 }
 
+.is-lefty .touch,
+.is-lefty .touch *,
+.is-lefty .hud__web,
+.is-lefty .hud__trick {
+  direction: rtl;
+}
+
 .touch__move,
 .touch__look {
   position: absolute;
+  bottom: 0;
   pointer-events: auto;
   touch-action: none;
 }
 
 .touch__move {
-  left: 0;
-  bottom: 0;
+  inset-inline-start: 0;
   width: 45%;
   height: 70%;
 }
 
 .touch__look {
-  right: 0;
-  top: 0;
-  width: 55%;
+  inset-inline-end: 0;
+  width: 100%;
   height: 100%;
 }
 
@@ -670,6 +703,10 @@ kbd {
   border-radius: 50%;
   background: rgba(40, 37, 31, 0.22);
   transform: translate(-50%, -50%);
+}
+
+.is-lefty .touch__stick {
+  left: calc(100% - 106px);
 }
 
 .touch__stick.is-active {
@@ -688,27 +725,50 @@ kbd {
   background: var(--paper);
 }
 
-.touch__jump {
+.touch__btn {
   position: absolute;
-  right: var(--safe-right);
+  inset-inline-end: var(--safe-right);
   bottom: calc(var(--safe-bottom) + 12px);
-  width: 92px;
-  height: 92px;
+  width: calc(var(--size) * var(--tb));
+  height: calc(var(--size) * var(--tb));
+  --size: 64px;
+  -webkit-touch-callout: none;
 }
 
-.touch__jump .icon,
-.touch__use .icon {
-  width: 40px;
-  height: 40px;
+.is-lefty .touch__btn {
+  inset-inline-end: var(--safe-left);
+}
+
+.touch__btn .icon {
+  width: 44%;
+  height: 44%;
+}
+
+.touch__btn.is-down {
+  background: var(--line);
+}
+
+.touch__jump,
+.touch__gas,
+.touch__up {
+  --size: 92px;
+}
+
+.touch__roll {
+  --size: 60px;
+  bottom: calc(var(--safe-bottom) + 24px + 92px * var(--tb));
+  margin-inline-end: calc(16px * var(--tb));
+}
+
+/* Web powers take the place of rolling. */
+.has-web .touch__roll {
+  display: none;
 }
 
 /* Only there when pressing it does something. */
 .touch__use {
-  position: absolute;
-  right: calc(var(--safe-right) + 106px);
-  bottom: calc(var(--safe-bottom) + 12px);
-  width: 76px;
-  height: 76px;
+  --size: 76px;
+  margin-inline-end: calc(106px * var(--tb));
   border-color: var(--ui-good);
   background: var(--ui-good);
 }
@@ -717,8 +777,94 @@ kbd {
   color: #fff;
 }
 
-.touch__use:active {
+.touch__use.is-down {
   background: #2f633c;
+}
+
+.touch__brake,
+.touch__down {
+  --size: 72px;
+  margin-inline-end: calc(102px * var(--tb));
+}
+
+.touch__gas,
+.touch__brake {
+  font-size: calc(20px * var(--tb));
+  font-weight: 800;
+}
+
+.touch__gas {
+  border-color: var(--ui-good);
+  background: var(--ui-good);
+}
+
+#ui .touch__gas {
+  color: #fff;
+}
+
+.touch__gas.is-down {
+  background: #2f633c;
+}
+
+/* The arrows to steer with: one strip, so the thumb can slide across. */
+.touch__wheel {
+  position: absolute;
+  inset-inline-start: var(--safe-left);
+  bottom: calc(var(--safe-bottom) + 12px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  width: calc(156px * var(--tb));
+  height: calc(84px * var(--tb));
+  direction: ltr;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.is-lefty .touch .touch__wheel {
+  inset-inline-start: auto;
+  right: var(--safe-right);
+  direction: ltr;
+}
+
+.touch__wheel i {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+
+.touch__wheel i.is-down {
+  background: var(--line);
+}
+
+.touch__wheel .icon {
+  width: 40px;
+  height: 40px;
+}
+
+/* Which buttons belong to what you're doing. */
+.touch[data-mode='walk'] :is(.touch__gas, .touch__brake, .touch__up, .touch__down, .touch__wheel),
+.touch[data-mode='wheels'] :is(.touch__jump, .touch__roll, .touch__up, .touch__down),
+.touch[data-mode='air'] :is(.touch__jump, .touch__roll, .touch__gas, .touch__brake, .touch__wheel),
+#ui:not(.is-stick) .touch[data-mode='wheels'] .touch__move,
+.is-stick .touch[data-mode='wheels'] .touch__wheel {
+  display: none;
+}
+
+/* While driving or flying the way out sits above the gas, in paper: it's not the main thing to press. */
+.touch:not([data-mode='walk']) .touch__use {
+  --size: 62px;
+  bottom: calc(var(--safe-bottom) + 24px + 92px * var(--tb));
+  margin-inline-end: 0;
+  border-color: var(--line);
+  background: var(--paper);
+}
+
+#ui .touch:not([data-mode='walk']) .touch__use {
+  color: var(--ui-fg);
 }
 
 /* Web powers and saber tricks: above the jump button, on touch screens only (X and Z do it with a keyboard). */
@@ -726,7 +872,7 @@ kbd {
 .hud__trick {
   position: absolute;
   display: none;
-  right: calc(var(--safe-right) + 10px);
+  inset-inline-end: calc(var(--safe-right) + 10px);
 }
 
 .hud.is-touch .hud__web:not([hidden]),
@@ -735,14 +881,22 @@ kbd {
 }
 
 .hud__web {
-  bottom: calc(var(--safe-bottom) + 118px);
+  bottom: calc(var(--safe-bottom) + 24px + 92px * var(--tb));
   width: 72px;
   height: 72px;
 }
 
 .hud__trick {
-  right: calc(var(--safe-right) + 96px);
-  bottom: calc(var(--safe-bottom) + 104px);
+  inset-inline-end: calc(var(--safe-right) + 96px);
+  bottom: calc(var(--safe-bottom) + 24px + 82px * var(--tb));
+}
+
+/* Upright, the star goes on top of the web: beside it is where the words are. */
+@media (max-width: 520px) {
+  .hud__trick {
+    inset-inline-end: calc(var(--safe-right) + 14px);
+    bottom: calc(var(--safe-bottom) + 104px + 92px * var(--tb));
+  }
 }
 
 /* ---------- Menu and title screen ---------- */
@@ -759,7 +913,8 @@ kbd {
 
 /* Nothing else on the screen while the menu is open. */
 #ui.is-menu > :not(.menu),
-#ui.is-phone > :not(.phone, .cpanel, .toast) {
+#ui.is-phone > :not(.phone, .cpanel, .notices),
+#ui.is-phone .notices > :not(.toast--together) {
   visibility: hidden;
 }
 
@@ -1486,6 +1641,10 @@ kbd {
     padding: 14px 26px 0;
   }
 
+  .menu__facts span:last-child {
+    display: none;
+  }
+
   .menu__head,
   .menu__body {
     padding-left: 22px;
@@ -1503,9 +1662,28 @@ kbd {
   }
 }
 
-@media (max-width: 420px) {
+/* Little room beside the name of a setting: its value goes above the bar. */
+@media (max-width: 520px), (max-height: 520px) {
+  .meter__side {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0;
+    padding-top: 6px;
+  }
+
   .meter__value {
-    display: none;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+
+  .meter__bar {
+    width: 112px;
+    padding: 5px 0 10px;
+  }
+
+  .menu__body--scroll {
+    overflow-x: hidden;
+    scrollbar-width: thin;
   }
 }
 

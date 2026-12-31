@@ -1,12 +1,172 @@
 /* Driving, racing, small games and the story: what they put on the screen.
    Same paper, line and type as the rest (see styles.css for the variables). */
 
+/* ---------- Cards and messages: one column, so they never cover each other ---------- */
+
+.notices {
+  position: absolute;
+  top: calc(var(--info-top) + 62px);
+  left: var(--safe-left);
+  right: var(--safe-right);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 12;
+}
+
+#ui .notices > * {
+  position: relative;
+  left: auto;
+  order: 5;
+  max-width: min(560px, 100%);
+  transform: none;
+}
+
+#ui .notices > .service-card {
+  order: 2;
+  max-width: min(470px, 100%);
+}
+
+#ui .notices > .play-card {
+  order: 3;
+}
+
+#ui .notices > .flight-view-btn {
+  order: 4;
+}
+
+#ui .notices > .toast {
+  order: 6;
+}
+
+.notices > .toast.is-hidden {
+  visibility: hidden;
+}
+
+/* The task of the story at the left, the small figures at the right. */
+#ui .notices > .story-card {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  max-width: min(370px, 44vw);
+}
+
+#ui .notices > .notices__side {
+  position: absolute;
+  top: -10px;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+@media (min-width: 521px) {
+  #ui.is-touch.has-mini-map .notices > .notices__side {
+    right: 132px;
+  }
+}
+
+@media (max-height: 520px) and (min-width: 521px) {
+  #ui .notices > .story-card {
+    max-width: 240px;
+  }
+
+  #ui.is-touch.has-mini-map .notices > .notices__side {
+    right: 96px;
+  }
+
+  /* Little room: the messages stay between the task and the map, and the neighbourhood is on the phone. */
+  #ui.is-touch .community-meters {
+    display: none;
+  }
+
+  #ui.is-touch.has-mini-map .notices {
+    padding-right: 96px;
+  }
+
+  #ui.is-touch .notices:has(> .story-card:not([hidden])) {
+    padding-left: 248px;
+  }
+
+  #ui.is-touch .action-prompt {
+    bottom: calc(var(--safe-bottom) + var(--low) + 16px);
+  }
+
+  #ui .play-card__cell {
+    min-width: 60px;
+    padding: 5px 11px;
+  }
+
+  #ui .play-pop {
+    top: 44%;
+    font-size: 24px;
+  }
+}
+
+/* An upright phone: everything below each other over the full width. */
+@media (max-width: 520px) {
+  .notices {
+    top: calc(var(--info-top) + 52px);
+  }
+
+  #ui .notices > .story-card,
+  #ui .notices > .notices__side {
+    position: relative;
+    top: 0;
+    right: auto;
+  }
+
+  #ui .notices > .story-card {
+    order: 1;
+    width: 100%;
+    max-width: none;
+  }
+
+  #ui .notices > .notices__side {
+    order: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-self: flex-start;
+  }
+
+  .community-meters {
+    grid-auto-flow: column;
+    gap: 14px;
+  }
+
+  .community-meters__row i {
+    width: 58px;
+  }
+
+  /* The card about driving stays clear of the way out, at the other side. */
+  #ui.is-touch .drive {
+    left: var(--safe-left);
+    gap: 0 10px;
+    padding: 6px 10px;
+    transform: none;
+  }
+
+  #ui.is-touch.is-lefty .drive {
+    right: var(--safe-right);
+    left: auto;
+  }
+
+  #ui .play-pop {
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    font-size: 26px;
+  }
+}
+
 /* ---------- Tidy driving: speed, the limit and your points ---------- */
 
 .drive {
   position: absolute;
   left: 50%;
-  bottom: calc(var(--safe-bottom) + 14px);
+  bottom: calc(var(--safe-bottom) + var(--low) - 52px);
   display: grid;
   grid-template-columns: auto auto auto;
   align-items: center;
@@ -20,6 +180,7 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   transform: translateX(-50%);
+  z-index: 11;
 }
 
 .drive__speed b {
@@ -64,7 +225,8 @@
 .drive__note {
   position: absolute;
   left: 50%;
-  bottom: calc(100% + 6px);
+  bottom: calc(100% + 20px);
+  z-index: 1;
   display: none;
   padding: 5px 12px;
   border-radius: 9px;
@@ -89,9 +251,6 @@
 /* ---------- Races, small games and tasks: a few figures at the top ---------- */
 
 .play-card {
-  position: absolute;
-  top: calc(var(--info-top) + 62px);
-  left: 50%;
   display: flex;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -99,7 +258,6 @@
   box-shadow: var(--shadow);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  transform: translateX(-50%);
   pointer-events: none;
 }
 
@@ -126,16 +284,6 @@
 
 .play-card__cell.is-low b {
   color: var(--ui-low);
-}
-
-/* Notices move down while a card is up. */
-.has-play-card .toast,
-.has-play-card .quest-banner {
-  top: calc(var(--info-top) + 128px);
-}
-
-.has-play-card .toast--together {
-  top: calc(var(--info-top) + 184px);
 }
 
 .play-pop {
@@ -291,9 +439,6 @@
 /* ---------- In church: what is happening now ---------- */
 
 .service-card {
-  position: absolute;
-  top: calc(var(--info-top) + 62px);
-  left: 50%;
   width: max-content;
   max-width: min(470px, calc(100vw - 32px));
   padding: 9px 18px 11px;
@@ -302,7 +447,6 @@
   background: var(--paper);
   box-shadow: var(--shadow);
   text-align: center;
-  transform: translateX(-50%);
   pointer-events: none;
 }
 
@@ -326,22 +470,52 @@
   line-height: 1.35;
 }
 
-.has-service-card .toast,
-.has-service-card .quest-banner {
-  top: calc(var(--info-top) + 176px);
-}
-
 .church-guide__hours {
   margin: 2px 0 0;
   font-size: 16px;
 }
 
+/* ---------- The settings, on the phone in the game (the same rows as in the menu, on paper) ---------- */
+
+.phone__settings {
+  --night: var(--paper);
+  --night-2: var(--paper-2);
+  --night-line: var(--line);
+  --night-muted: var(--ui-muted);
+  --yellow: var(--ui-accent);
+  padding-top: 4px;
+}
+
+.phone__settings .settings__row {
+  min-height: 56px;
+  padding: 0 2px;
+  font-size: 16px;
+}
+
+.phone__settings .menu__group {
+  color: var(--ui-fg);
+}
+
+.phone__settings .meter__side {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+  padding-top: 6px;
+}
+
+.phone__settings .meter__value {
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.phone__settings .meter__bar {
+  width: 104px;
+  padding: 5px 0 10px;
+}
+
 /* ---------- The story: what to do now, and the page in the menu ---------- */
 
 .story-card {
-  position: absolute;
-  top: calc(var(--safe-top) + 66px);
-  left: var(--safe-left);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -366,7 +540,9 @@
 
 .story-card__text {
   display: grid;
+  flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .story-card small {
@@ -380,6 +556,7 @@
 }
 
 .story-card em {
+  flex: none;
   margin-left: auto;
   color: var(--ui-muted);
   font-size: 15px;

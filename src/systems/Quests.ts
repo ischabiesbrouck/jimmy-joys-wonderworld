@@ -15,7 +15,7 @@ import { type CrowdContext, type Hazard, Pedestrian } from '../entities/npc/Pede
 import { walkY } from '../entities/npc/SidewalkNav';
 import { SpeechBubbles } from '../entities/npc/SpeechBubbles';
 import type { Player } from '../entities/Player';
-import { el } from '../ui/dom';
+import { el, notices } from '../ui/dom';
 import type { MapGoal } from '../ui/map/MapGoals';
 import type { WorldGenerator } from '../world/WorldGenerator';
 import type { Money } from './Money';
@@ -85,7 +85,7 @@ export class Quests implements GameSystem, CrowdContext {
     this.group.name = 'Quests';
     this.group.add(this.renderer.group, this.bubbles.group);
     engine.scene.add(this.group);
-    this.banner = el('div', 'quest-banner', engine.uiRoot);
+    this.banner = el('div', 'quest-banner', notices(engine.uiRoot));
     this.banner.hidden = true;
     const ev = engine.events;
     const add = (id: QuestId, n = 1): void => this.set(id, (this.progress.get(id) ?? 0) + n);

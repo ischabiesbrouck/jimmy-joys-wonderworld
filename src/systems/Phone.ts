@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CAR_MODELS, type CarModelId, DEALER_COLORS, DELIVERY_TIME } from '../config/dealer';
 import type { JobId } from '../config/jobs';
+import type { AudioEngine } from '../audio/AudioEngine';
 import type { Engine, GameSystem } from '../core/Engine';
 import type { SaveProvider } from '../core/SaveSystem';
 import type { Player } from '../entities/Player';
@@ -8,6 +9,7 @@ import { buildDealerCar, type VehicleManager } from '../entities/vehicles/Vehicl
 import { phonePaint } from '../render/PhoneModel';
 import { PhoneStage } from '../render/PhoneStage';
 import { type Contact, PhonePanel, type Service } from '../ui/PhonePanel';
+import { settingsRows } from '../ui/SettingsRows';
 import type { Buddy } from './Buddy';
 import type { Emergencies } from './Emergencies';
 import type { Jobs } from './Jobs';
@@ -82,6 +84,8 @@ export class Phone implements GameSystem {
   /** Jimmy or Joy, whichever you're not; set by main. */
   buddy: Buddy | null = null;
   games: Minigames | null = null;
+  /** For the settings app; set by main. */
+  audio: AudioEngine | null = null;
   story: Story | null = null;
   /** Apps that open a screen of their own; set by main. */
   openMap: (() => void) | null = null;
@@ -292,6 +296,11 @@ export class Phone implements GameSystem {
     if (contact === 'quests') {
       const q = this.quests;
       if (q) this.panel.showQuests(this.clock, q.stickers, q.list().map((r) => ({ ...r, title: t(r.title) })));
+      return;
+    }
+    if (contact === 'settings') {
+      const { audio } = this;
+      if (audio) this.panel.showSettings(this.clock, (body) => settingsRows(body, this.engine, audio));
       return;
     }
     if (contact === 'dealer') {

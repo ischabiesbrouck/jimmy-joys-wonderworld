@@ -35,6 +35,17 @@ export function iconButton(
   return button;
 }
 
+/** The column at the top of the screen where cards and messages go, one below the other so they never cover each other. */
+export function notices(ui: HTMLElement): HTMLElement {
+  return ui.querySelector<HTMLElement>(':scope > .notices') ?? el('div', 'notices', ui);
+}
+
+/** The small figures at the right of it (the neighbourhood, your job, web points). */
+export function sideNotices(ui: HTMLElement): HTMLElement {
+  const area = notices(ui);
+  return area.querySelector<HTMLElement>(':scope > .notices__side') ?? el('div', 'notices__side', area);
+}
+
 /** addEventListener that returns its own remover, for tidy dispose() methods. */
 export function listen<E extends Event>(
   target: EventTarget,

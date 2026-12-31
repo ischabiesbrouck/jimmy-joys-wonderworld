@@ -74,7 +74,28 @@ const GROUPS: ReadonlyArray<[StringKey, readonly StringKey[]]> = [
   ['keysGame', ['weather', 'dayNight', 'dayCycle', 'graphics', 'mute', 'hints']],
 ];
 
-export function keyGroups(device: InputDevice): Array<{ title: StringKey; rows: KeyRow[] }> {
+/** On a touch screen: what a finger does where (the other way round for left-handed players). */
+function touchGroups(lefty: boolean): Array<{ title: StringKey; rows: KeyRow[] }> {
+  const [stick, look] = lefty ? ['@touchRight', '@touchLeft'] : ['@touchLeft', '@touchRight'];
+  return [
+    { title: 'keysMove', rows: [
+      { keys: [stick!], icon: 'move', label: 'move' },
+      { keys: ['@touchFar'], icon: 'run', label: 'run' },
+      { keys: ['@touchGreen'], icon: 'hand', label: 'use' },
+    ] },
+    { title: 'keysLook', rows: [
+      { keys: [look!], icon: 'look', label: 'look' },
+      { keys: ['@touchPinch'], icon: 'zoom', label: 'zoom' },
+    ] },
+    { title: 'touchDriving', rows: [
+      { keys: ['@touchArrows'], icon: 'car', label: 'touchSteer' },
+      { keys: ['@touchBrakeHold'], icon: 'back', label: 'touchReverse' },
+    ] },
+  ];
+}
+
+export function keyGroups(device: InputDevice, lefty = false): Array<{ title: StringKey; rows: KeyRow[] }> {
+  if (device === 'touch') return touchGroups(lefty);
   const all = keyRows(device, true);
   return GROUPS.map(([title, labels]) => ({ title, rows: all.filter((r) => labels.includes(r.label)) })).filter((g) => g.rows.length > 0);
 }

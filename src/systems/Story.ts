@@ -9,7 +9,7 @@ import type { Player } from '../entities/Player';
 import type { Vehicle } from '../entities/vehicles/Vehicle';
 import type { VehicleManager } from '../entities/vehicles/VehicleManager';
 import type { LoadingScreen } from '../ui/LoadingScreen';
-import { el } from '../ui/dom';
+import { el, notices } from '../ui/dom';
 import type { MapGoal } from '../ui/map/MapGoals';
 import type { WorldGenerator } from '../world/WorldGenerator';
 import type { AlpsLife } from './AlpsLife';
@@ -129,7 +129,7 @@ export class Story implements GameSystem {
     engine.scene.add(this.group);
     this.beam = new Beam(this.group);
     this.card = new PlayCard(engine.uiRoot);
-    this.todo = el('button', 'story-card', engine.uiRoot);
+    this.todo = el('button', 'story-card', notices(engine.uiRoot));
     this.todo.type = 'button';
     this.todo.hidden = true;
     this.todo.innerHTML = '<span class="story-card__emoji"></span><span class="story-card__text"><small></small><b></b></span><em></em>';

@@ -4,7 +4,7 @@ import type { StringKey } from '../core/I18n';
 import type { InputDevice } from '../core/Input';
 import type { PromptEntry } from '../core/Prompts';
 import { snowCover } from '../render/SnowCover';
-import { el, iconButton } from './dom';
+import { el, iconButton, notices } from './dom';
 import { icon, type IconName } from './icons';
 import { keyRows, renderKeys } from './KeyList';
 
@@ -148,7 +148,7 @@ export class HUD implements GameSystem {
       this.keysButton.blur();
     });
 
-    this.toast = el('div', 'toast', this.root);
+    this.toast = el('div', 'toast', notices(engine.uiRoot));
     this.toast.setAttribute('role', 'status');
 
     // "E Get in" prompt near vehicles (bottom center).
@@ -167,6 +167,7 @@ export class HUD implements GameSystem {
       engine.events.on('hero:powers', ({ on }) => {
         heroOn = on;
         web.hidden = !on;
+        engine.uiRoot.classList.toggle('has-web', on);
         trick.hidden = !heroOn && !saberOn;
       }),
       engine.events.on('saber:toggle', ({ on }) => {
@@ -197,6 +198,7 @@ export class HUD implements GameSystem {
       engine.events.on('money:short', () => this.showToast('coin', t('moneyShort'))),
       engine.events.on('state:changed', ({ to }) => {
         this.root.classList.toggle('is-hidden', to !== 'playing');
+        this.toast.classList.toggle('is-hidden', to !== 'playing');
       }),
     );
     this.deviceChanged(input.device);
@@ -206,7 +208,7 @@ export class HUD implements GameSystem {
   private renderPrompt(): void {
     const engine = this.engine;
     const p = this.current;
-    this.prompt.hidden = p === null || engine.input.device === 'touch';
+    this.prompt.hidden = p === null || (engine.input.device === 'touch' && !p.hint);
     if (!p) return;
     const key = engine.input.device === 'gamepad' ? 'Y' : 'E';
     this.prompt.innerHTML = `${p.hint ? icon(p.icon) : `<kbd>${key}</kbd>`}<span></span>`;
@@ -252,6 +254,7 @@ export class HUD implements GameSystem {
   dispose(): void {
     this.cleanups.forEach((off) => off());
     this.root.remove();
+    this.toast.remove();
   }
 
   private deviceChanged(device: InputDevice): void {

@@ -6,7 +6,7 @@ import { el, iconButton } from './dom';
 import { icon, type IconName } from './icons';
 
 /** Everything you can tap on the home screen: apps, and people you can call. */
-export type Contact = 'dealer' | 'myCar' | 'taxi' | 'emergency' | 'garage' | 'bank' | 'quests' | 'community' | 'jobs' | 'map' | 'together' | 'buddy' | 'games' | 'stories';
+export type Contact = 'dealer' | 'myCar' | 'taxi' | 'emergency' | 'garage' | 'bank' | 'quests' | 'community' | 'jobs' | 'map' | 'together' | 'buddy' | 'games' | 'stories' | 'settings';
 export type Service = 'police' | 'fire' | 'ambulance' | 'mechanic';
 
 export interface PhoneCallbacks {
@@ -41,17 +41,21 @@ const hex = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
 
 /** Each app has its own colour, so you find it back without reading. */
 const APPS: ReadonlyArray<{ id: Contact; icon: IconName; name: StringKey; color: string }> = [
-  { id: 'quests', icon: 'star', name: 'phoneQuests', color: '#a8701a' },
+  // Things to do.
   { id: 'stories', icon: 'book', name: 'phoneStories', color: '#1f6f78' },
-  { id: 'jobs', icon: 'briefcase', name: 'phoneJobs', color: '#6d4a33' },
+  { id: 'quests', icon: 'star', name: 'phoneQuests', color: '#a8701a' },
   { id: 'games', icon: 'gamepad', name: 'phoneGames', color: '#b5431f' },
+  { id: 'jobs', icon: 'briefcase', name: 'phoneJobs', color: '#6d4a33' },
+  // People and places.
+  { id: 'map', icon: 'map', name: 'map', color: '#2f5f8a' },
   { id: 'community', icon: 'home', name: 'phoneCommunity', color: '#3c7a4b' },
   { id: 'together', icon: 'people', name: 'phoneTogether', color: '#6f4f93' },
   { id: 'buddy', icon: 'smile', name: 'phoneBuddy', color: '#8a3f5c' },
-  { id: 'map', icon: 'map', name: 'map', color: '#2f5f8a' },
+  // Yours.
   { id: 'bank', icon: 'coin', name: 'contactBank', color: '#23506b' },
   { id: 'dealer', icon: 'car', name: 'phoneCars', color: '#97371a' },
   { id: 'myCar', icon: 'lock', name: 'contactMyCar', color: '#4d5a60' },
+  { id: 'settings', icon: 'gear', name: 'phoneSettings', color: '#4a4640' },
 ];
 
 /**
@@ -135,8 +139,14 @@ export class PhonePanel {
   private arrows(e: KeyboardEvent): void {
     const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
     if (!step) return;
-    const all = [...this.face.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
-    const i = all.indexOf(document.activeElement as HTMLButtonElement);
+    const now = document.activeElement as HTMLElement;
+    if (now.getAttribute('role') === 'slider' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      now.dispatchEvent(new CustomEvent('menu:step', { detail: step }));
+      e.preventDefault();
+      return;
+    }
+    const all = [...this.face.querySelectorAll<HTMLElement>('button:not(:disabled), [role="slider"]')];
+    const i = all.indexOf(now);
     all[(i + step + all.length) % all.length]?.focus();
     e.preventDefault();
   }
@@ -189,6 +199,13 @@ export class PhonePanel {
       b.addEventListener('click', () => this.cb.call(id));
     }
     this.focus(grid.querySelector('button'));
+  }
+
+  /** The same settings as in the menu. */
+  showSettings(clock: string, fill: (body: HTMLElement) => void): void {
+    const body = this.app(clock, 'phoneSettings');
+    body.classList.add('phone__settings');
+    fill(body);
   }
 
   /** The bank app: what's in your wallet and on your account, and the latest ins and outs. */

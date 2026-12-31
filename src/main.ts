@@ -301,10 +301,11 @@ async function bootstrap(): Promise<void> {
   // Effects and sound listen to everything above, so they come last.
   engine.addSystem(new Bursts(engine, player));
   const sound = new SoundSystem(engine, { world, player, atmosphere, traffic, pedestrians, birds, air, emergencies });
-  sound.addToggles(menu.options);
+  menu.audio = phone.audio = sound.audio;
   engine.addSystem(sound);
 
   engine.save.register('audio', sound.saveProvider());
+  engine.save.register('controls', engine.input.controls.saveProvider());
   engine.save.register('map', worldMap.saveProvider());
   engine.save.register('minimap', miniMap.saveProvider());
   engine.save.register('backpack', backpack.saveProvider());

@@ -7,9 +7,6 @@ import type { Engine, GameSystem } from '../core/Engine';
 import type { StringKey } from '../core/I18n';
 import type { SaveProvider } from '../core/SaveSystem';
 import type { Player } from '../entities/Player';
-import { el } from '../ui/dom';
-import { icon, type IconName } from '../ui/icons';
-import { meter } from '../ui/Meter';
 import type { WorldGenerator } from '../world/WorldGenerator';
 import type { AirTraffic } from './AirTraffic';
 import type { Atmosphere } from './Atmosphere';
@@ -54,9 +51,6 @@ export class SoundSystem implements GameSystem {
   private readonly offs: Array<() => void>;
   private readonly forward = new THREE.Vector3();
   private inside = false;
-  private soundButton: HTMLButtonElement | null = null;
-  private musicButton: HTMLButtonElement | null = null;
-  private volume: { show(value: number): void } | null = null;
   private quietUntil = 0;
 
   constructor(engine: Engine, src: SoundSources) {
@@ -152,39 +146,14 @@ export class SoundSystem implements GameSystem {
         if (typeof d?.sound === 'boolean') this.audio.setSound(d.sound);
         if (typeof d?.music === 'boolean') this.audio.setMusic(d.music);
         if (typeof d?.level === 'number' && Number.isFinite(d.level)) this.audio.setLevel(d.level);
-        this.refreshButtons();
       },
     };
-  }
-
-  /** Add sound, music and the volume to the settings in the menu. */
-  addToggles(container: HTMLElement): void {
-    const row = (name: IconName, label: StringKey, flip: () => void): HTMLButtonElement => {
-      const b = el('button', 'settings__row', container);
-      b.type = 'button';
-      b.dataset.stop = '';
-      b.setAttribute('role', 'switch');
-      const text = el('span', 'settings__label', b);
-      text.innerHTML = icon(name);
-      text.append(this.engine.i18n.t(label));
-      el('span', 'switch', b);
-      b.addEventListener('click', () => {
-        flip();
-        this.refreshButtons();
-      });
-      return b;
-    };
-    this.soundButton = row('sound', 'sound', () => this.audio.setSound(!this.audio.sound));
-    this.musicButton = row('music', 'music', () => this.audio.setMusic(!this.audio.music));
-    this.volume = meter(container, { icon: 'volume', label: this.engine.i18n.t('volume'), steps: 10, set: (v) => this.audio.setLevel(v / 10) });
-    this.refreshButtons();
   }
 
   update(dt: number): void {
     const input = this.engine.input.snapshot;
     if (input.mutePressed) {
       this.audio.setSound(!this.audio.sound);
-      this.refreshButtons();
       this.engine.events.emit('ui:toast', { icon: this.audio.sound ? 'sound' : 'soundOff', text: this.audio.sound ? 'soundOn' : 'soundOff' });
     }
     // The listener is the camera.
@@ -215,11 +184,5 @@ export class SoundSystem implements GameSystem {
   private jingle(kind: 'gift' | 'discover' | 'yum'): void {
     this.sfx.jingle(kind);
     this.quietUntil = performance.now() + 400;
-  }
-
-  private refreshButtons(): void {
-    this.soundButton?.setAttribute('aria-checked', String(this.audio.sound));
-    this.musicButton?.setAttribute('aria-checked', String(this.audio.music));
-    this.volume?.show(Math.round(this.audio.level * 10));
   }
 }

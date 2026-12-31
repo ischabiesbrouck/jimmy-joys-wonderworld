@@ -192,6 +192,8 @@ export const INPUT = {
   stickDeadzone: 0.18,
   wheelZoomScale: 0.01,
   keyZoomSpeed: 6,
+  /** Metres the camera moves per pixel the fingers pinch. */
+  pinchZoomScale: 0.022,
   /** Touch joystick deflection beyond this fraction switches from walking to running. */
   touchRunThreshold: 0.85,
 } as const;

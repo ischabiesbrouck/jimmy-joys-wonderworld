@@ -1,17 +1,17 @@
+import type { AudioEngine } from '../audio/AudioEngine';
 import type { Engine, GameSystem } from '../core/Engine';
 import type { StringKey } from '../core/I18n';
 import { FIGURES } from '../entities/AvatarFigures';
 import type { Player } from '../entities/Player';
 import { OUTFITS, type OutfitId } from '../entities/Wardrobe';
 import { FigurePortraits } from '../render/FigurePortraits';
-import { QUALITIES } from '../render/Graphics';
 import type { FreeArea, MenuStage } from '../systems/MenuStage';
 import type { Quests } from '../systems/Quests';
 import type { Story } from '../systems/Story';
 import { el, listen } from './dom';
 import { icon, type IconName } from './icons';
 import { keyGroups, renderKeys } from './KeyList';
-import { meter } from './Meter';
+import { settingsRows } from './SettingsRows';
 
 type PageId = 'main' | 'story' | 'figure' | 'together' | 'quests' | 'settings' | 'keys';
 
@@ -55,8 +55,8 @@ function nearest(from: HTMLElement, stops: readonly HTMLElement[], x: number, y:
  * up and down choose, Enter or A opens, Esc or B goes back.
  */
 export class GameMenu implements GameSystem {
-  /** Rows on the settings page that other systems fill in (sound, music, volume). */
-  readonly options: HTMLElement;
+  /** The sound settings; set by main. */
+  audio: AudioEngine | null = null;
   /** The page for playing together, filled in by its own class. */
   readonly togetherBody: HTMLElement;
   onTogether: (() => void) | null = null;
@@ -130,12 +130,11 @@ export class GameMenu implements GameSystem {
       engine.input.mapRequested = true;
     });
     item('gear', 'menuSettings', () => this.open('settings'));
-    const keysItem = item('gamepad', 'menuKeys', () => this.open('keys'));
+    item('gamepad', 'menuKeys', () => this.open('keys'));
     const facts = el('p', 'menu__facts', main);
     this.pages.set('main', {
       root: main,
       refresh: () => {
-        keysItem.hidden = engine.input.device === 'touch';
         facts.innerHTML = `<span>${icon('coin')}<b></b></span><span>${icon('star')}<b></b></span><span>${t('menuSaved')}</span>`;
         const [coins, stars] = facts.querySelectorAll('b');
         if (coins) coins.textContent = `${this.coins?.() ?? 0}`;
@@ -147,7 +146,7 @@ export class GameMenu implements GameSystem {
     this.storyPage();
     this.figurePage();
     this.questPage();
-    this.options = this.settingsPage();
+    this.settingsPage();
     this.keysPage();
 
     this.hints = el('div', 'menu__hints', this.root);
@@ -384,42 +383,24 @@ export class GameMenu implements GameSystem {
     });
   }
 
-  private settingsPage(): HTMLElement {
+  private settingsPage(): void {
     const { engine } = this;
-    const t = engine.i18n.t.bind(engine.i18n);
-    const names = QUALITIES.map((q) => t(`quality_${q}` as StringKey));
-    const full = document.documentElement;
-    const canFill = typeof full.requestFullscreen === 'function' && document.fullscreenEnabled;
-    const body = this.sub('settings', 'menuSettings', false, () => picture.show(QUALITIES.indexOf(engine.graphics.quality)));
-    const options = el('div', '', body);
-    const picture = meter(body, {
-      icon: 'picture', label: t('graphics'), names, steps: QUALITIES.length,
-      set: (i) => engine.graphics.setQuality(QUALITIES[i] ?? 'medium', true),
+    let show: (() => void) | null = null;
+    const body = this.sub('settings', 'menuSettings', true, () => {
+      body.replaceChildren();
+      show = this.audio && settingsRows(body, engine, this.audio);
     });
-    if (canFill) {
-      const b = el('button', 'settings__row', body);
-      b.type = 'button';
-      b.dataset.stop = '';
-      b.setAttribute('role', 'switch');
-      const label = el('span', 'settings__label', b);
-      label.innerHTML = icon('expand');
-      label.append(t('fullscreen'));
-      el('span', 'switch', b);
-      const show = (): void => b.setAttribute('aria-checked', String(document.fullscreenElement !== null));
-      b.addEventListener('click', () => {
-        void (document.fullscreenElement ? document.exitFullscreen() : full.requestFullscreen()).catch(() => undefined);
-      });
-      this.cleanups.push(listen(document, 'fullscreenchange', show));
-      show();
-    }
-    return options;
+    const again = (): void => {
+      if (!this.root.hidden && this.page === 'settings') show?.();
+    };
+    this.cleanups.push(listen(document, 'fullscreenchange', again), engine.events.on('graphics:quality', again), engine.events.on('ui:toast', again));
   }
 
   private keysPage(): void {
     const { engine } = this;
     const body = this.sub('keys', 'menuKeys', true, () => {
       body.replaceChildren();
-      for (const { title, rows } of keyGroups(engine.input.device)) {
+      for (const { title, rows } of keyGroups(engine.input.device, engine.input.controls.choices.lefty)) {
         el('h3', 'menu__group', body).textContent = engine.i18n.t(title);
         renderKeys(el('div', 'menu__keys', body), rows, engine.i18n);
       }
@@ -508,7 +489,9 @@ export class GameMenu implements GameSystem {
       return;
     }
     const next = stops[(at + (y || x) + stops.length) % stops.length];
-    if (next && next !== this.current) this.focus(next, true);
+    if (!next || next === this.current) return;
+    this.focus(next, true);
+    if (scroll) next.scrollIntoView({ block: 'nearest' });
   }
 
   // ---- screen ------------------------------------------------------------------------------------

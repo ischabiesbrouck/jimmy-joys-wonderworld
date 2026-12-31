@@ -14,7 +14,7 @@ import { SpeechBubbles } from '../entities/npc/SpeechBubbles';
 import type { Player } from '../entities/Player';
 import { ChurchService, habitLook } from '../interiors/ChurchService';
 import { LANDMARK_ENTRANCES } from '../interiors/Entrances';
-import { el } from '../ui/dom';
+import { el, notices } from '../ui/dom';
 import type { WorldGenerator } from '../world/WorldGenerator';
 import type { Atmosphere } from './Atmosphere';
 import type { Interiors } from './Interiors';
@@ -110,7 +110,7 @@ export class ChurchHours implements GameSystem, CrowdContext {
       p.speakTimer = 1.4;
       engine.events.emit('npc:say', { x: p.pos.x, y: p.pos.y + 1.5, z: p.pos.z, kid: false, text: text.length > 4 ? '👋😊' : text, id });
     };
-    this.card = el('div', 'service-card', engine.uiRoot);
+    this.card = el('div', 'service-card', notices(engine.uiRoot));
     this.card.hidden = true;
     this.card.setAttribute('role', 'status');
     this.card.innerHTML = '<small></small><b></b><p></p>';
@@ -289,7 +289,6 @@ export class ChurchHours implements GameSystem, CrowdContext {
     if (key === this.shown) return;
     this.shown = key;
     this.card.hidden = !key;
-    this.engine.uiRoot.classList.toggle('has-service-card', key !== '');
     if (!l || !part) return;
     const t = this.engine.i18n.t.bind(this.engine.i18n);
     (this.card.children[0] as HTMLElement).textContent = t(l.service.name);

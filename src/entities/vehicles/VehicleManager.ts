@@ -231,6 +231,8 @@ export class VehicleManager implements GameSystem {
       }
       return;
     }
+    const kind = driving?.spec.kind;
+    this.engine.input.steering = !kind ? 'walk' : kind === 'plane' || kind === 'helicopter' ? 'air' : 'wheels';
     const airborne = driving &&(driving.spec.kind === 'plane' || driving.spec.kind === 'helicopter') && !driving.canExit && Math.abs(driving.speed) < 4;
     const action: PromptAction = driving ? (driving.canExit ? 'exit' : airborne ? 'land' : 'slowDown') : nearest ? 'enter' : null;
     if (action !== this.prompt) {

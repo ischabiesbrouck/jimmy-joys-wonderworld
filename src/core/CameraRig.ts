@@ -305,7 +305,7 @@ export class CameraRig implements GameSystem, CameraYawSource {
     const speed = Math.hypot(target.velocity.x, target.velocity.z);
     const inVehicle = target.cameraDistance !== undefined || target.cameraFollowFast === true;
     const delay = inVehicle ? 0.8 : CAMERA.autoAlignDelay;
-    if (this.sinceLook > delay && speed > 1.5) {
+    if (this.sinceLook > delay && speed > 1.5 && (inVehicle || this.engine.input.controls.choices.follow)) {
       const sharpness = inVehicle ? 2.5 : CAMERA.autoAlignSharpness;
       this.yaw = dampAngle(this.yaw, target.facing + Math.PI, sharpness, dt);
     }

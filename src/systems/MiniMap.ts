@@ -118,6 +118,8 @@ export class MiniMap implements GameSystem {
 
   private apply(): void {
     this.frame.hidden = !this.shown;
+    // (The other cards make room for it on a touch screen.)
+    this.engine.uiRoot.classList.toggle('has-mini-map', this.shown);
     this.engine.events.emit('ui:miniMap', { shown: this.shown });
     if (this.shown) {
       this.since = 1;

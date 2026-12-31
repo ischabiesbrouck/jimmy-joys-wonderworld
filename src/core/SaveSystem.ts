@@ -58,6 +58,8 @@ export class SaveSystem {
   private readonly events: EventBus;
   private sinceSave = 0;
   private saving = false;
+  /** Something changed while a save was being written: write once more. */
+  private again = false;
 
   constructor(events: EventBus) {
     this.events = events;
@@ -90,8 +92,12 @@ export class SaveSystem {
   }
 
   async saveAll(): Promise<boolean> {
-    if (this.saving) return false;
+    if (this.saving) {
+      this.again = true;
+      return false;
+    }
     this.saving = true;
+    this.again = false;
     const sections: Record<string, unknown> = {};
     for (const [name, provider] of this.providers) {
       try {
@@ -117,6 +123,7 @@ export class SaveSystem {
     }
     this.sinceSave = 0;
     this.events.emit('save:written', { ok });
+    if (this.again) return this.saveAll();
     return ok;
   }
 

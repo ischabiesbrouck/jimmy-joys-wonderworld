@@ -31,6 +31,7 @@ import { buildSchool } from '../interiors/rooms/School';
 import { buildShop } from '../interiors/rooms/Shops';
 import { buildTerminal } from '../interiors/rooms/Terminal';
 import { buildTower } from '../interiors/rooms/Tower';
+import { notices } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { type Choice, ChoicePanel } from '../ui/ChoicePanel';
 import { FlightView } from './FlightView';
@@ -193,7 +194,7 @@ export class Interiors implements GameSystem {
     this.outsideButton.hidden = true;
     this.outsideButton.innerHTML = `${icon('camera')}${engine.i18n.t('flightOutside')}`;
     this.outsideButton.addEventListener('click', () => this.toggleOutside());
-    engine.uiRoot.appendChild(this.outsideButton);
+    notices(engine.uiRoot).appendChild(this.outsideButton);
     if (import.meta.env.DEV) engine.debug.set('interior', () => (this.inside ? `inside ${this.inside.entrance.room} f${this.inside.floor}${this.flight ? ` ✈ ${this.flight.t.toFixed(0)}/${this.flight.length.toFixed(0)}` : ''}` : this.candidate ? `door: ${this.candidate.key}` : ''));
   }
 

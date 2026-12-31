@@ -10,6 +10,25 @@ export interface MeterOptions {
   set: (value: number) => void;
 }
 
+/** A setting that is on or off. */
+export function toggle(parent: HTMLElement, options: { icon: IconName; label: string; set: (on: boolean) => void }): { show(on: boolean): void } {
+  const b = el('button', 'settings__row', parent);
+  b.type = 'button';
+  b.dataset.stop = '';
+  b.setAttribute('role', 'switch');
+  const label = el('span', 'settings__label', b);
+  label.innerHTML = icon(options.icon);
+  label.append(options.label);
+  el('span', 'switch', b);
+  const show = (on: boolean): void => b.setAttribute('aria-checked', String(on));
+  b.addEventListener('click', () => {
+    const on = b.getAttribute('aria-checked') !== 'true';
+    show(on);
+    options.set(on);
+  });
+  return { show };
+}
+
 /** A setting with a few steps: left and right (the menu sends `menu:step`), or press a step. */
 export function meter(parent: HTMLElement, options: MeterOptions): { show(value: number): void } {
   const { names, steps } = options;
