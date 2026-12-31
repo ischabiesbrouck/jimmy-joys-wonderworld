@@ -6,7 +6,7 @@ export type QuestId =
   | 'help' | 'portal' | 'fly' | 'dance' | 'pet' | 'decor' | 'save' | 'car' | 'fp'
   | 'job' | 'allJobs'
   | 'story' | 'storyEnds' | 'missions' | 'gameStars' | 'racer' | 'tidy'
-  | 'hero' | 'heroRescue' | 'tricks' | 'churches'
+  | 'hero' | 'heroRescue' | 'tricks' | 'churches' | 'mass'
   | `task_${TaskKind}` | 'forgive' | 'restore' | 'changed' | 'society80' | 'neighbours';
 
 export interface QuestDef {
@@ -36,6 +36,7 @@ export const QUESTS: readonly QuestDef[] = [
   { id: 'racer', sticker: '🏁', title: 'questRacer', goal: 1, reward: 10 },
   { id: 'tidy', sticker: '🚦', title: 'questTidy', goal: 100, reward: 10 },
   { id: 'churches', sticker: '⛪', title: 'questChurches', goal: 5, reward: 25 },
+  { id: 'mass', sticker: '🕯️', title: 'questMass', goal: 1, reward: 10 },
   { id: 'job', sticker: '💼', title: 'questJob', goal: 1, reward: 5 },
   { id: 'allJobs', sticker: '🏅', title: 'questAllJobs', goal: 4, reward: 25 },
   { id: 'teddy', sticker: '🧸', title: 'questTeddy', goal: 1, reward: 15 },

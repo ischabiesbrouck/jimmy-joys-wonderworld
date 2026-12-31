@@ -169,6 +169,10 @@ export class Interiors implements GameSystem {
   private flightView: FlightView | null = null;
   /** Coins (shops cost money, flights need a ticket); set by main. */
   money: Money | null = null;
+  /** Mass is being said in the church we're in: you can take a seat, and that's all. */
+  mass: (() => boolean) | null = null;
+  /** Something to know before going in ("Mass is on"). */
+  doorNote: ((key: string) => string | null) | null = null;
   /** Watching the plane from outside (the cabin is still there). */
   private outside = false;
   private readonly outsideButton: HTMLButtonElement;
@@ -201,6 +205,12 @@ export class Interiors implements GameSystem {
   get room(): { kind: RoomKind; key: string; origin: THREE.Vector3; floor: number } | null {
     const ins = this.inside;
     return ins ? { kind: ins.entrance.room, key: ins.entrance.key, origin: ins.kit.origin, floor: ins.floor } : null;
+  }
+
+  /** The room we're in, for whoever has something going on there (a service in church). */
+  get hall(): { key: string; origin: THREE.Vector3; content: RoomContent; people: InteriorPeople } | null {
+    const ins = this.inside;
+    return ins && !this.loading.active ? { key: ins.entrance.key, origin: ins.kit.origin, content: ins.content, people: ins.people } : null;
   }
 
   /** A chat or lift panel is open (other systems keep their own prompts quiet meanwhile). */
@@ -261,7 +271,8 @@ export class Interiors implements GameSystem {
     }
     this.findCandidate(dt);
     const show = this.candidate && !this.player.driving && !this.player.busy;
-    this.prompt(show && this.candidate ? `${t('goIn')}: ${t(this.candidate.title)}` : null);
+    const note = show && this.candidate ? this.doorNote?.(this.candidate.key) : null;
+    this.prompt(show && this.candidate ? `${t('goIn')}: ${t(this.candidate.title)}${note ? ` (${note})` : ''}` : null);
     if (show && this.candidate && input.interactPressed && this.engine.prompts.isTop('door')) this.walkIn(this.candidate);
   }
 
@@ -302,10 +313,11 @@ export class Interiors implements GameSystem {
     const feet = p.y - CENTER_OFFSET - o.y;
     const toilet = ins.content.toilets?.find((q) => Math.abs(p.x - (o.x + q.x)) < q.hx && Math.abs(p.z - (o.z + q.z)) < q.hz && Math.abs(feet - (q.y ?? 0)) < 1.5);
     const sitting = this.player.busy;
-    const seat = !sitting ? ins.content.seats?.find((s) => Math.hypot(p.x - (o.x + s.x), p.z - (o.z + s.z)) < 0.75 && Math.abs(feet - (s.y ?? 0)) < 1.5) : undefined;
+    const mass = this.mass?.() ?? false;
+    const seat = !sitting ? this.seatNear(ins, p.x - o.x, p.z - o.z, feet, mass ? 2.6 : 0.75) : undefined;
     // Things to look at (a church's artworks, its info stand, a candle stand).
-    const exhibit = this.nearExit || nearLift || toilet || seat ? undefined : ins.content.exhibits?.find((e) => Math.hypot(p.x - (o.x + e.x), p.z - (o.z + e.z)) < e.radius && Math.abs(feet) < 1.5);
-    const staff = this.nearExit || nearLift || toilet || seat || exhibit ? null : ins.people.nearestStaff(p.x, p.z, 2.6);
+    const exhibit = this.nearExit || nearLift || toilet || seat || mass ? undefined : ins.content.exhibits?.find((e) => Math.hypot(p.x - (o.x + e.x), p.z - (o.z + e.z)) < e.radius && Math.abs(feet) < 1.5);
+    const staff = this.nearExit || nearLift || toilet || seat || exhibit || mass ? null : ins.people.nearestStaff(p.x, p.z, 2.6);
     // Walk away and the conversation (or the lift panel) closes.
     if (this.panel.open && (this.talking ? Math.hypot(this.talking.pos.x - p.x, this.talking.pos.z - p.z) > 3.6 : !nearLift)) this.closePanel();
     if (this.panel.open) {
@@ -326,6 +338,19 @@ export class Interiors implements GameSystem {
       this.engine.events.emit('ui:toast', { icon: 'help', text: 'flightToilet' });
     } else if (seat) this.player.sit({ x: o.x + seat.x, y: o.y + (seat.y ?? 0), z: o.z + seat.z, facing: seat.facing });
     else if (staff) this.talk(staff);
+  }
+
+  /** The nearest free place to sit within reach. */
+  private seatNear(ins: Inside, x: number, z: number, feet: number, reach: number): { x: number; z: number; facing: number; y?: number } | undefined {
+    let best: { x: number; z: number; facing: number; y?: number } | undefined;
+    let bestD = reach;
+    for (const s of ins.content.seats ?? []) {
+      const d = Math.hypot(x - s.x, z - s.z);
+      if (d >= bestD || Math.abs(feet - (s.y ?? 0)) > 1.5 || (ins.content.sanctuary && ins.people.seatTaken(s.x, s.z))) continue;
+      best = s;
+      bestD = d;
+    }
+    return best;
   }
 
   /** Step up to the door and through it (the loading card fades in as you go). */

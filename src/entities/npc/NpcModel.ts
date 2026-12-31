@@ -59,6 +59,15 @@ export interface NpcParts {
   glasses: THREE.BufferGeometry;
   /** A white clerical collar (in hip space, following the chest). */
   collar: THREE.BufferGeometry;
+  /** A habit: the hood round the neck and down the back (follows the chest); the scapular over the chest and over the
+   * robe; the knotted cord round the waist; a sister's veil (head space). */
+  hood: THREE.BufferGeometry;
+  scapular: THREE.BufferGeometry;
+  apron: THREE.BufferGeometry;
+  cord: THREE.BufferGeometry;
+  veil: THREE.BufferGeometry;
+  /** What a priest wears at Mass, over a white alb: the chasuble with its golden cross (follows the chest). */
+  chasuble: THREE.BufferGeometry;
 }
 
 /** Give a shape its color region and bend weight (one number, or by height). */
@@ -88,10 +97,11 @@ function merge(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
 
 /**
  * A smooth round tube down the Y axis through [radius, height] points (top first), `depth` times as deep as it is
- * wide (a number, or by height); `z` shifts its middle forward or back by height (a calf, a belly).
+ * wide (a number, or by height); `z` shifts its middle forward or back by height (a calf, a belly). With `arc` only
+ * the strip between two angles (0 = the front).
  */
-function tube(points: ReadonlyArray<readonly [number, number]>, opts: { depth?: number | ((y: number) => number); sides?: number; steps?: number; z?: (y: number) => number } = {}): THREE.BufferGeometry {
-  const { depth: deep = 1, sides = 14, steps = points.length * 2, z } = opts;
+function tube(points: ReadonlyArray<readonly [number, number]>, opts: { depth?: number | ((y: number) => number); sides?: number; steps?: number; z?: (y: number) => number; arc?: readonly [number, number] } = {}): THREE.BufferGeometry {
+  const { depth: deep = 1, sides = 14, steps = points.length * 2, z, arc } = opts;
   const curve = new THREE.CatmullRomCurve3(points.map(([r, y]) => new THREE.Vector3(r, y, 0)), false, 'centripetal');
   const pos: number[] = [];
   const nor: number[] = [];
@@ -106,7 +116,7 @@ function tube(points: ReadonlyArray<readonly [number, number]>, opts: { depth?: 
     const mid = z?.(p.y) ?? 0;
     const depth = typeof deep === 'number' ? deep : deep(p.y);
     for (let s = 0; s <= sides; s++) {
-      const a = (s / sides) * Math.PI * 2;
+      const a = arc ? arc[0] + (s / sides) * (arc[1] - arc[0]) : (s / sides) * Math.PI * 2;
       pos.push(Math.sin(a) * radius, p.y, Math.cos(a) * radius * depth + mid);
       n.set(-Math.sin(a) * d.y, d.x, (-Math.cos(a) * d.y) / depth).normalize();
       nor.push(n.x, n.y, n.z);
@@ -257,7 +267,41 @@ export function buildNpcParts(): NpcParts {
     tag(new THREE.TorusGeometry(0.061, 0.018, 8, 18).rotateX(Math.PI / 2), Region.Top, 0, 0.612, 0),
     tag(new RoundedBoxGeometry(0.036, 0.024, 0.014, 2, 0.005), Region.EyeWhite, 0, 0.617, 0.074),
   ]);
-  return { torso, arm, leg, skirt, robe, foot, head, hair, glasses, collar };
+  // A habit. The hood lies in folds round the neck and hangs down the back.
+  const hood = merge([
+    tag(new THREE.TorusGeometry(0.088, 0.034, 10, 22).rotateX(Math.PI / 2 + 0.16).scale(1.08, 1, 0.96), Region.Top, 0, 0.588, -0.006, 1),
+    tag(tube([[0.075, 0.602], [0.142, 0.592], [0.198, 0.56], [0.232, 0.505], [0.24, 0.435], [0.232, 0.425]], { depth: 0.7, sides: 22, steps: 10 }), Region.Top, 0, 0, 0, 1),
+    tag(sphere(0.105, 16, 12).scale(0.98, 1.15, 0.5), Region.Top, 0, 0.49, -0.15, 1),
+  ]);
+  // The scapular: a long strip of cloth down the front and the back.
+  const strip = (points: Array<readonly [number, number]>, depth: number | ((y: number) => number), wide: number, bend: number | ((y: number) => number), region: number, steps = 12): THREE.BufferGeometry[] =>
+    [0, Math.PI].map((mid) => tag(tube(points, { depth, sides: 6, steps, arc: [mid - wide, mid + wide] }), region, 0, 0, 0, bend));
+  const scapular = merge(strip([[0.2, 0.55], [0.23, 0.49], [0.234, 0.43], [0.226, 0.36], [0.212, 0.28], [0.2, 0.19], [0.199, 0.1], [0.209, 0.02], [0.216, -0.05]], (y) => 0.64 + 0.12 * bendBetween(0.2, -0.02)(y), 0.52, waist, Region.Top));
+  const apron = merge(strip([[0.196, 0.0], [0.206, -0.06], [0.22, -0.16], [0.235, -0.32], [0.255, -0.5], [0.274, -0.66]], (y) => flare(y) + 0.015, 0.46, flowing, Region.Top));
+  const cord = merge([
+    tag(new THREE.TorusGeometry(0.203, 0.0125, 8, 28).rotateX(Math.PI / 2).scale(1, 1, 0.76), Region.EyeWhite, 0, 0.035, 0, 0),
+    ...[0.075, 0.105].flatMap((x, k) => [
+      tag(new THREE.CylinderGeometry(0.0095, 0.0095, 0.4 - k * 0.07, 7), Region.EyeWhite, x, -0.16 + k * 0.035, 0.18, flowing),
+      ...[0, 1, 2].map((n) => tag(sphere(0.0165, 7, 5), Region.EyeWhite, x, -0.2 - n * 0.07 + k * 0.06, 0.182, flowing)),
+    ]),
+  ]);
+  // A sister's veil: dark cloth over a white band, falling over the shoulders and the back.
+  const veil = merge([
+    tag(cap(0.1385, 0.54, -0.33), Region.EyeWhite, 0, 0.157, -0.011),
+    tag(cap(0.146, 0.52, -0.62), Region.Top, 0, 0.157, -0.014),
+    tag(tube([[0.143, 0.2], [0.149, 0.13], [0.158, 0.05], [0.178, -0.04], [0.203, -0.13], [0.21, -0.2], [0.205, -0.203]], { depth: 0.9, sides: 18, steps: 12, arc: [Math.PI * 0.44, Math.PI * 1.56] }), Region.Top, 0, 0, -0.008),
+    tag(new THREE.TorusGeometry(0.083, 0.024, 8, 20).rotateX(Math.PI / 2 + 0.12).scale(1.05, 1, 0.95), Region.EyeWhite, 0, -0.012, 0.004),
+  ]);
+  // The chasuble: a wide, round cloak without sleeves; the hands come out in front.
+  const mantle: Array<readonly [number, number]> = [[0.07, 0.606], [0.142, 0.592], [0.205, 0.565], [0.252, 0.51], [0.286, 0.39], [0.308, 0.2], [0.322, 0.0], [0.326, -0.2], [0.318, -0.34], [0.308, -0.345]];
+  const wrap = (y: number): number => 0.6 + 0.2 * bendBetween(0.55, -0.1)(y);
+  const over = mantle.slice(2, 9).map(([r, y]) => [r + 0.004, y] as const);
+  const chasuble = merge([
+    tag(tube(mantle, { depth: wrap, sides: 28, steps: 20 }), Region.Top, 0, 0, 0, 1),
+    ...strip(over, wrap, 0.12, 1, Region.Bottom, 16),
+    ...strip([[0.292, 0.36], [0.298, 0.3]].map(([r, y]) => [r! + 0.006, y!] as const), wrap, 0.52, 1, Region.Bottom, 2),
+  ]);
+  return { torso, arm, leg, skirt, robe, foot, head, hair, glasses, collar, hood, scapular, apron, cord, veil, chasuble };
 }
 
 /** Friendly, varied looks (colorblind-safe contrast between top and bottom). */

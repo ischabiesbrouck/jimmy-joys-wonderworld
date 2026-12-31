@@ -1,5 +1,5 @@
 import type { AudioEngine, Spot } from './AudioEngine';
-import { hz, noise, pluck, tone } from './Synth';
+import { held, hz, noise, pluck, tone } from './Synth';
 
 export type Surface = 'grass' | 'hard' | 'sand' | 'water' | 'wood' | 'snow';
 
@@ -330,6 +330,86 @@ export class Sfx {
     const out = this.a.out('sfx', at, 'bell', 4);
     if (!out) return;
     for (const [ratio, peak, dur] of [[0.5, 0.16, 3.2], [1, 0.3, 2.6], [1.2, 0.16, 1.8], [1.5, 0.1, 1.4], [2, 0.18, 1.2], [2.7, 0.06, 0.7]] as const) tone(this.a, out, { f0: 392 * ratio, dur, peak, attack: 0.004 });
+  }
+
+  private echo: ConvolverNode | null = null;
+
+  /** A tall stone room: everything rings on for a few seconds. */
+  private nave(): AudioNode | null {
+    const { ctx } = this.a;
+    const out = this.a.out('ambience');
+    if (!ctx || !out) return null;
+    if (!this.echo) {
+      const len = Math.round(ctx.sampleRate * 2.8);
+      const b = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) {
+        const d = b.getChannelData(c);
+        let soft = 0;
+        for (let i = 0; i < len; i++) {
+          soft += ((Math.random() * 2 - 1) - soft) * 0.35;
+          d[i] = soft * (1 - i / len) ** 3.2;
+        }
+      }
+      this.echo = ctx.createConvolver();
+      this.echo.buffer = b;
+      this.echo.connect(out);
+    }
+    return this.echo;
+  }
+
+  /** The church organ: a few quiet chords with a tune on top (four bars, about nine seconds). */
+  organ(turn: number): void {
+    const wet = this.nave();
+    const dry = this.a.out('ambience', undefined, 'organ', 2);
+    if (!wet || !dry) return;
+    const bars = turn
+      ? [[53, 60, 65, 69, 77], [55, 62, 67, 70, 74], [48, 60, 64, 67, 76], [53, 60, 65, 69, 77]]
+      : [[53, 60, 65, 69, 72], [50, 57, 65, 69, 74], [58, 62, 65, 70, 74], [48, 60, 64, 67, 72]];
+    const passing = turn ? [76, 72, 74, 72] : [70, 77, 72, 70];
+    bars.forEach((chord, bar) => {
+      const at = bar * 2.3;
+      chord.forEach((n, i) => {
+        const top = i === chord.length - 1;
+        // Pipes of different lengths: the note itself, an octave and a twelfth above it.
+        for (const [ratio, level] of [[1, 1], [2, 0.5], [3, 0.16], [4, 0.14]] as const) {
+          held(this.a, wet, { f: hz(n) * ratio, dur: top ? 1.45 : 2.2, delay: at, peak: (i === 0 ? 0.05 : top ? 0.038 : 0.026) * level, attack: 0.05 });
+          if (ratio < 3) held(this.a, dry, { f: hz(n) * ratio, dur: top ? 1.45 : 2.2, delay: at, peak: 0.022 * level, attack: 0.05 });
+        }
+      });
+      for (const [ratio, level] of [[1, 1], [2, 0.5], [3, 0.16]] as const) held(this.a, wet, { f: hz(passing[bar]!) * ratio, dur: 0.72, delay: at + 1.52, peak: 0.036 * level, attack: 0.04 });
+    });
+  }
+
+  /** Monks and sisters singing half a verse of a psalm together, on one line. */
+  chant(turn: number): void {
+    const wet = this.nave();
+    const dry = this.a.out('ambience', undefined, 'chant', 2);
+    if (!wet || !dry) return;
+    // Up to the note the words are sung on, a small turn, and down again.
+    const line: Array<[number, number]> = turn
+      ? [[57, 0.42], [57, 0.42], [57, 0.42], [57, 0.42], [57, 0.5], [55, 0.42], [57, 0.42], [53, 0.6], [52, 0.6], [50, 1.5]]
+      : [[53, 0.42], [55, 0.42], [57, 0.5], [57, 0.42], [57, 0.42], [57, 0.42], [58, 0.6], [57, 0.5], [55, 0.6], [57, 1.4]];
+    let at = 0.1;
+    for (const [n, dur] of line) {
+      for (const [detune, octave, level] of [[-6, 0, 1], [5, 0, 1], [0, 0, 0.8], [3, 12, 0.35]] as const) {
+        const f = hz(n + octave) * Math.pow(2, detune / 1200);
+        const note = { type: 'sawtooth' as const, f, dur: dur * 0.94, delay: at + Math.random() * 0.03, attack: 0.09, release: 0.12, vibrato: [f * 0.004, 4.6 + Math.random()] as [number, number], formants: [430, 780, 2500] };
+        held(this.a, wet, { ...note, peak: 0.055 * level });
+        held(this.a, dry, { ...note, peak: 0.028 * level });
+      }
+      at += dur;
+    }
+  }
+
+  /** The little bells an altar server rings: three bright shakes. */
+  altarBell(): void {
+    const wet = this.nave();
+    if (!wet) return;
+    for (let k = 0; k < 3; k++) for (let i = 0; i < 7; i++) {
+      const f = [1568, 1976, 2349][i % 3]!;
+      tone(this.a, wet, { f0: f, dur: 0.5, peak: 0.05, delay: k * 1.5 + i * 0.075, attack: 0.002 });
+      tone(this.a, wet, { f0: f * 2.76, dur: 0.2, peak: 0.018, delay: k * 1.5 + i * 0.075, attack: 0.002 });
+    }
   }
 
   /** Picking up a coin: a bright two-note "ka-ching" (a bigger sparkle for a stack). */

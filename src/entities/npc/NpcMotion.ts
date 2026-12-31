@@ -174,6 +174,36 @@ export class NpcMotion {
         this.to(J.elbowL + side * 2, -1.15 - busy * 1.5, 0, 0, pose.photo);
       }
     }
+    // On the knees: upright from the knees, the toes behind.
+    const kneel = pose.kneel ?? 0;
+    if (kneel > 0) {
+      this.to(J.body, 0.02, 0, 0, kneel);
+      this.to(J.torso, 0.04, 0, 0, kneel);
+      for (let side = 0; side < 2; side++) {
+        this.to(J.legL + side * 3, 0.02, 0, 0, kneel);
+        this.to(J.kneeL + side * 3, 1.5, 0, 0, kneel);
+        this.to(J.ankleL + side * 3, 0.75, 0, 0, kneel);
+      }
+    }
+    // Hands folded in front of the chest, the head a little bowed.
+    const pray = pose.pray ?? 0;
+    if (pray > 0) {
+      for (let side = 0; side < 2; side++) {
+        const s = side ? -1 : 1;
+        this.to(J.armL + side * 2, -0.5, -s * 0.5, s * 0.02, pray);
+        this.to(J.elbowL + side * 2, -1.62, 0, 0, pray);
+      }
+      this.post(J.head, 0.22 * pray);
+    }
+    // The priest's open arms.
+    const orans = pose.orans ?? 0;
+    if (orans > 0) {
+      for (let side = 0; side < 2; side++) {
+        const s = side ? -1 : 1;
+        this.to(J.armL + side * 2, -0.42, s * 0.25, s * 0.62, orans);
+        this.to(J.elbowL + side * 2, -1.75, 0, 0, orans);
+      }
+    }
     if (pose.wave > 0) this.wave(lib, t, pose.wave);
     if (clap > 0) this.clapping(t, clap, 2.3 + s1 * 0.9);
     // The left hand holds the umbrella up in front of the shoulder.

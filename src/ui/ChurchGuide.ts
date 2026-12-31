@@ -2,6 +2,7 @@ import { CHURCH_ART_BASE, type ChurchArt, type ChurchDef } from '../config/churc
 import type { I18n, StringKey } from '../core/I18n';
 import { el, iconButton } from './dom';
 import { ParentGate } from './ParentGate';
+import { hoursText } from '../systems/ChurchHours';
 
 export type GuideTab = 'story' | 'see' | 'art' | 'faith' | 'fact' | 'online';
 
@@ -24,6 +25,7 @@ export class ChurchGuide {
   readonly root: HTMLDivElement;
   private readonly title: HTMLHeadingElement;
   private readonly place: HTMLParagraphElement;
+  private readonly hours: HTMLParagraphElement;
   private readonly tabs: HTMLDivElement;
   private readonly body: HTMLDivElement;
   private readonly gate: ParentGate;
@@ -49,6 +51,7 @@ export class ChurchGuide {
     const titles = el('div', 'church-guide__titles', head);
     this.title = el('h2', 'cpanel__title', titles);
     this.place = el('p', 'church-guide__place', titles);
+    this.hours = el('p', 'church-guide__hours', titles);
     const close = iconButton('map-btn cpanel__close', 'close', i18n.t('churchClose'), true, head);
     close.addEventListener('click', () => this.closeAndNotify());
     this.tabs = el('div', 'cpanel__tabs', card);
@@ -81,6 +84,7 @@ export class ChurchGuide {
     this.viewing = art;
     this.title.textContent = `${def.emoji} ${this.i18n.t(def.name)}`;
     this.place.textContent = this.i18n.t(def.place);
+    this.hours.textContent = hoursText(def.id, (key) => this.i18n.t(key));
     this.root.hidden = false;
     this.render();
   }

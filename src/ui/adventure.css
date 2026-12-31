@@ -288,6 +288,54 @@
   font: 700 16px var(--font);
 }
 
+/* ---------- In church: what is happening now ---------- */
+
+.service-card {
+  position: absolute;
+  top: calc(var(--info-top) + 62px);
+  left: 50%;
+  width: max-content;
+  max-width: min(470px, calc(100vw - 32px));
+  padding: 9px 18px 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.service-card[hidden] {
+  display: none;
+}
+
+.service-card small {
+  display: block;
+  color: var(--ui-muted);
+  font-size: 14px;
+}
+
+.service-card b {
+  font-size: 19px;
+}
+
+.service-card p {
+  margin: 2px 0 0;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.has-service-card .toast,
+.has-service-card .quest-banner {
+  top: calc(var(--info-top) + 176px);
+}
+
+.church-guide__hours {
+  margin: 2px 0 0;
+  font-size: 16px;
+}
+
 /* ---------- The story: what to do now, and the page in the menu ---------- */
 
 .story-card {

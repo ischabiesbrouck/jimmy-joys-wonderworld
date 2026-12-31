@@ -27,6 +27,7 @@ import { MiniMap } from './systems/MiniMap';
 import { WorldMap } from './systems/WorldMap';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { Churches } from './systems/Churches';
+import { ChurchHours } from './systems/ChurchHours';
 import { Community } from './systems/Community';
 import { Emergencies } from './systems/Emergencies';
 import { Garages } from './systems/Garages';
@@ -131,7 +132,11 @@ async function bootstrap(): Promise<void> {
 
   // Standing still while a small game counts down comes before anything reads the keys.
   let minigames: Minigames | null = null;
-  engine.addSystem({ frameStart: () => minigames?.hold() });
+  let churchHours: ChurchHours | null = null;
+  engine.addSystem({ frameStart: () => {
+    minigames?.hold();
+    churchHours?.hush();
+  } });
   // Order matters: world streams, player and vehicles move, then the camera follows.
   engine.addSystem(world);
   engine.addSystem(player);
@@ -235,6 +240,9 @@ async function bootstrap(): Promise<void> {
   // The five real churches: visits (a quest) and each church's guide ("museum of God").
   const churches = new Churches(engine);
   engine.addSystem(churches);
+  // Monks and sisters come to pray at the old hours, and every church has Mass every day.
+  churchHours = new ChurchHours(engine, world, player, { atmosphere, interiors, pedestrians, traffic });
+  engine.addSystem(churchHours);
   // The story of the bell that went missing, and the missions around it.
   const story = new Story(engine, world, player, { cast, alps, vehicles, cameraRig, racing, games, money, atmosphere, interiors, loading: loadingScreen });
   engine.addSystem(story);

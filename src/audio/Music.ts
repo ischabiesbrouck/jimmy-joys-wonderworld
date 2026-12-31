@@ -28,6 +28,8 @@ export class Music {
   private beat = 0;
   private melody = 3;
   private started = false;
+  /** Quiet for now (during a service in church you hear the organ). */
+  resting = false;
 
   constructor(engine: AudioEngine) {
     this.a = engine;
@@ -39,7 +41,7 @@ export class Music {
 
   update(): void {
     const ctx = this.a.ctx;
-    if (!ctx || !this.a.running || !this.a.music || !this.a.sound) {
+    if (!ctx || !this.a.running || !this.a.music || !this.a.sound || this.resting) {
       this.started = false;
       return;
     }

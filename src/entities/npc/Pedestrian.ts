@@ -94,6 +94,10 @@ export class Pedestrian {
   /** Looking up at the web hero swinging overhead (seconds left), and when they may react again. */
   lookUpTimer = 0;
   heroCooldown = 0;
+  /** In church: hands folded, arms opened (the priest), on the knees (each 0 or 1; the pose follows). */
+  pray = 0;
+  orans = 0;
+  kneel = 0;
   group: ChatGroup | null = null;
   /** Walking a dog (the dog system follows this person). */
   dog = false;
@@ -257,6 +261,9 @@ export class Pedestrian {
     pose.photo += ((this.photoTimer > 0.2 ? 1 : 0) - pose.photo) * k;
     pose.talk += ((this.state === 'chat' ? 1 : 0) - pose.talk) * k;
     pose.dance = (pose.dance ?? 0) + ((this.danceTimer > 0.3 && this.state !== 'sit' && this.state !== 'fallen' ? 1 : 0) - (pose.dance ?? 0)) * k;
+    pose.pray = (pose.pray ?? 0) + (this.pray - (pose.pray ?? 0)) * dampFactor(5, dt);
+    pose.orans = (pose.orans ?? 0) + (this.orans - (pose.orans ?? 0)) * dampFactor(4, dt);
+    pose.kneel = (pose.kneel ?? 0) + (this.kneel - (pose.kneel ?? 0)) * dampFactor(5, dt);
     // Umbrella up (at a bus stop you stand under the shelter).
     if (this.umbrella) {
       this.wetFor = clamp(this.wetFor + (skies.wet ? dt : -dt), 0, 5);

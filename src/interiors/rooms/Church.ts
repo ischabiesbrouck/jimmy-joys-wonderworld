@@ -8,7 +8,7 @@ import type { InteriorKit } from '../InteriorKit';
 import { board } from '../RoomTextures';
 import { ChurchLight, LIGHT_K, type Quality, kelvin } from './ChurchLight';
 import { apseMosaic, cofferTexture, cosmatiFloor, diamondFloor, domeTexture, flagstoneFloor, gloriaTexture, inscriptionTexture, plaqueTexture, polychromeFloor } from './ChurchTextures';
-import type { RoomContent, RoomContext, RoomSpot } from './RoomTypes';
+import type { RoomContent, RoomContext, RoomSpot, Sanctuary } from './RoomTypes';
 
 /**
  * Inside the five real churches. Every church is built from walls with real
@@ -72,6 +72,26 @@ interface Build {
   candleStands: Map<string, number>;
   windowSeed: number;
   shafts: number;
+  sanctuary: Sanctuary | null;
+}
+
+/** A row of choir seats facing the middle, for the churches without old stalls. */
+function choirBench(b: Build, side: -1 | 1, x: number, zs: readonly number[], ax: number): Sanctuary['choir'] {
+  const z0 = Math.min(...zs) - 0.5;
+  const z1 = Math.max(...zs) + 0.5;
+  const back = side * (x + 0.32);
+  b.kit.box(Math.min(side * (x - 0.22), back), 0.4, z0, Math.max(side * (x - 0.22), back), 0.47, z1, b.mats.wood, false);
+  b.kit.box(Math.min(back, back + side * 0.07), 0, z0, Math.max(back, back + side * 0.07), 1.15, z1, b.mats.woodDark, false);
+  for (const z of [z0, z1 - 0.07]) b.kit.box(Math.min(side * (x - 0.22), back), 0, z, Math.max(side * (x - 0.22), back), 0.72, z + 0.07, b.mats.woodDark, false);
+  b.kit.solid(Math.min(side * (x - 0.22), back), 0, z0, Math.max(side * (x - 0.22), back), 1.1, z1);
+  return zs.map((z) => ({ x: side * x, z, facing: (-side * Math.PI) / 2, ax: side * ax }));
+}
+
+/** A reading desk with an open book. */
+function ambo(b: Build, x: number, z: number): void {
+  b.kit.cylinder(x, 0, z, 0.1, 1.05, b.mats.marble);
+  b.kit.geo(new THREE.BoxGeometry(0.7, 0.07, 0.52).rotateX(-0.4), x, 1.12, z, b.mats.wood);
+  b.kit.geo(new THREE.BoxGeometry(0.46, 0.04, 0.32).rotateX(-0.4), x, 1.17, z - 0.01, b.mats.linen);
 }
 
 // ---- generic pieces ---------------------------------------------------------------------------
@@ -802,6 +822,16 @@ function gothic(b: Build): void {
     }
     kit.solid(Math.min(side * (xn - 1.6), side * (xn - 0.45)), 0, zA + 1, Math.max(side * (xn - 1.6), side * (xn - 0.45)), 3.2, zt - tw / 2 - 0.4);
   }
+  const stalls: number[] = [];
+  for (let z = zt - tw / 2 - 1.7; z > zA + 1.2 && stalls.length < 4; z -= 0.9) stalls.push(z);
+  b.sanctuary = {
+    altar: { x: 0, y: 0.48, z: zt - 0.6, w: 2.8 },
+    floor: { x0: -xn + 0.4, x1: xn - 0.4, z0: zt - tw / 2 + 0.2, z1: zt + tw / 2 - 1.2 },
+    ambo: { x: -xn + 1.8, z: zt + 0.95 },
+    choir: ([-1, 1] as const).flatMap((side) => stalls.map((z) => ({ x: side * (xn - 1.3), z, facing: (-side * Math.PI) / 2, ax: side * (xn - 2.3) }))),
+    front: zt + tw / 2 + 0.5,
+    door: { x: 0, z: hd - 1 },
+  };
   const hasApseArt = def.art.some((a) => a.spot === 'apse');
   altar(b, 0, 0, zA - 1.4, 2.4);
   if (!hasApseArt) {
@@ -1183,6 +1213,15 @@ function stPeter(b: Build): void {
 
   // Chairs for Mass before the confessio, the info stand, candles, the font.
   pews(b, zc + cw + 6, hd - 8, 1.4, xn - 1.2, 1.2);
+  ambo(b, -4.6, zc + 5.2);
+  b.sanctuary = {
+    altar: { x: 0, y: 0.75, z: zc, w: 3.4 },
+    floor: { x0: -2.6, x1: 2.6, z0: zc - 2.6, z1: zc + 2.6 },
+    ambo: { x: -4.6, z: zc + 4.5 },
+    choir: [...choirBench(b, -1, 6.1, [zc + 6.6, zc + 7.5, zc + 8.4, zc + 9.3], 5.1), ...choirBench(b, 1, 6.1, [zc + 6.6, zc + 7.5, zc + 8.4, zc + 9.3], 5.1)],
+    front: zc + cw + 4.6,
+    door: { x: 0, z: hd - 1 },
+  };
   infoStand(b, -3.6, hd - 3.4);
   font(b, -xo + 3, hd - 5);
   votive(b, -xn - 2.5, zc + cw + 2.5, Math.PI / 2, 'candle:peter');
@@ -1338,6 +1377,15 @@ function lateran(b: Build): void {
   kit.panel(board(b.i18n.t('exit'), [], '#1f8f4a', '#ffffff', 512, 160), 0, 6.8, hd - 0.03, 1.4, 0.44, Math.PI, 1.2);
   hangAll(b, () => ({ x: 6.2, y: 3.2, z: hd - 0.1, ry: Math.PI, max: 3.2 }));
   pews(b, zt + tw / 2 + 6, hd - 6, 1.3, xn - 1.2, 1.15);
+  ambo(b, -4.2, zc + 5.4);
+  b.sanctuary = {
+    altar: { x: 0, y: 0.6, z: zc, w: 3 },
+    floor: { x0: -2.8, x1: 2.8, z0: zc - 2.8, z1: zc + 2.8 },
+    ambo: { x: -4.2, z: zc + 4.7 },
+    choir: [...choirBench(b, -1, 5.9, [zc + 6.9, zc + 7.8, zc + 8.7, zc + 9.6], 4.9), ...choirBench(b, 1, 5.9, [zc + 6.9, zc + 7.8, zc + 8.7, zc + 9.6], 4.9)],
+    front: zt + tw / 2 + 4.8,
+    door: { x: 0, z: hd - 1 },
+  };
   infoStand(b, -3.6, hd - 3.2);
   font(b, -xo + 3.2, hd - 4.2);
   votive(b, -W / 2 + 4.6, zt + 2.5, Math.PI / 2, 'candle:lateran');
@@ -1372,7 +1420,7 @@ export function buildChurch(ctx: RoomContext): RoomContent {
   };
   const b: Build = {
     kit, i18n: ctx.i18n, def, fx, mats, rng: new Random(def.seed * 31), spots: [], seats: [], exhibits: [], owned: [], cleanups: [],
-    candleStands: new Map(), windowSeed: def.seed * 100, shafts: 0,
+    candleStands: new Map(), windowSeed: def.seed * 100, shafts: 0, sanctuary: null,
   };
   if (def.style === 'gothic') gothic(b);
   else if (def.style === 'domeBasilica') stPeter(b);
@@ -1383,6 +1431,8 @@ export function buildChurch(ctx: RoomContext): RoomContent {
   return {
     spots: b.spots,
     visitors: 16,
+    extra: 20,
+    sanctuary: b.sanctuary ?? undefined,
     kids: 0.4,
     lines: ['🙏', '🕯️', '😮', '✨', '🤫', '⛪', '💛', '🎶'],
     aisleZ: def.room.depth / 2 - 3,

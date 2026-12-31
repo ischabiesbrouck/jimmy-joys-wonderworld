@@ -110,6 +110,8 @@ export class SoundSystem implements GameSystem {
       // (Ordinary doors already sound when the room changes; a revolving door adds a swoosh.)
       ev.on('play:sound', ({ kind, note }) => this.sfx.play(kind, note)),
       ev.on('bell:ring', (at) => this.sfx.churchBell(at)),
+      ev.on('church:service', ({ on }) => (this.music.resting = on)),
+      ev.on('church:sound', ({ kind, turn }) => (kind === 'organ' ? this.sfx.organ(turn ?? 0) : kind === 'chant' ? this.sfx.chant(turn ?? 0) : this.sfx.altarBell())),
       ev.on('building:door', ({ revolving }) => {
         if (revolving) this.sfx.whoosh();
       }),

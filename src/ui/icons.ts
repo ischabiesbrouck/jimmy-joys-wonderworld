@@ -71,6 +71,7 @@ const PATHS = {
   people: '<circle cx="8.5" cy="8" r="3.5"/><path d="M2 20v-1.5a6.5 6.5 0 0 1 13 0V20M15 4.8a3.5 3.5 0 0 1 0 6.4M17.5 13.4A6.5 6.5 0 0 1 22 18.8V20"/>',
   back: '<path d="M20 12H4M10 6l-6 6 6 6"/>',
   camera: '<path d="M3 8h4l2-3h6l2 3h4v11.5H3z"/><circle cx="12" cy="13" r="3.5"/>',
+  bell: '<path d="M6 16.5h12l-1.4-2.4V10a4.6 4.6 0 0 0-9.2 0v4.1zM10 19.5a2.1 2.1 0 0 0 4 0M12 5.4V3.8"/>',
   seat: '<path d="M7 3v10h9M7 13v4h10v-4M8.5 17v4M15.5 17v4"/>',
   sad: '<circle cx="12" cy="12" r="10"/><path d="M8 16s1.5-2 4-2 4 2 4 2M9 9h.01M15 9h.01"/>',
 } as const;

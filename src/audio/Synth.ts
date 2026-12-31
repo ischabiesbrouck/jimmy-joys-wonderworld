@@ -64,6 +64,44 @@ export function tone(engine: AudioEngine, out: AudioNode, o: ToneOptions): void 
   osc.stop(t + o.dur + 0.05);
 }
 
+/** A note held for as long as it takes (organ pipes, singing): swells, stays, and lets go. */
+export function held(engine: AudioEngine, out: AudioNode, o: { type?: OscillatorType; f: number; dur: number; peak: number; delay?: number; attack?: number; release?: number; vibrato?: [number, number]; formants?: readonly number[] }): void {
+  const ctx = engine.ctx;
+  if (!ctx) return;
+  const t = ctx.currentTime + (o.delay ?? 0);
+  const release = o.release ?? 0.18;
+  const osc = ctx.createOscillator();
+  osc.type = o.type ?? 'sine';
+  osc.frequency.value = o.f;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(o.peak, t + (o.attack ?? 0.07));
+  g.gain.setValueAtTime(o.peak, t + Math.max(o.attack ?? 0.07, o.dur));
+  g.gain.linearRampToValueAtTime(0, t + o.dur + release);
+  if (o.vibrato) {
+    const lfo = ctx.createOscillator();
+    const depth = ctx.createGain();
+    lfo.frequency.value = o.vibrato[1];
+    depth.gain.value = o.vibrato[0];
+    lfo.connect(depth).connect(osc.frequency);
+    lfo.start(t);
+    lfo.stop(t + o.dur + release + 0.05);
+  }
+  // A mouth: the note through a few resonances, so it sounds like a vowel.
+  if (o.formants) {
+    for (const f of o.formants) {
+      const b = ctx.createBiquadFilter();
+      b.type = 'bandpass';
+      b.frequency.value = f;
+      b.Q.value = 5;
+      osc.connect(b).connect(g);
+    }
+  } else osc.connect(g);
+  g.connect(out);
+  osc.start(t);
+  osc.stop(t + o.dur + release + 0.05);
+}
+
 /** A filtered noise burst (steps, splashes, whooshes, rustles). */
 export function noise(engine: AudioEngine, out: AudioNode, o: NoiseOptions): void {
   const ctx = engine.ctx;

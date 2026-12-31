@@ -23,10 +23,29 @@ export interface RoomSpot {
   priest?: boolean;
 }
 
+/** Where a service in church takes place (room coordinates). */
+export interface Sanctuary {
+  /** Middle of the altar and the height of the floor it stands on. */
+  altar: { x: number; y: number; z: number; w: number };
+  /** The raised floor round the altar. */
+  floor: { x0: number; x1: number; z0: number; z1: number };
+  /** Where someone reads aloud. */
+  ambo: { x: number; z: number };
+  /** Seats of the monks and sisters, facing each other; `ax`: the way in to that seat. */
+  choir: Array<{ x: number; z: number; facing: number; ax: number }>;
+  /** The visitors stay behind this line. */
+  front: number;
+  /** Where people come in. */
+  door: { x: number; z: number };
+}
+
 export interface RoomContent {
   spots: RoomSpot[];
   /** How many visitors (staff come on top, one per staff spot). */
   visitors: number;
+  /** Room for this many more, who only come for a service. */
+  extra?: number;
+  sanctuary?: Sanctuary;
   /** Share of visitors who are children. */
   kids: number;
   /** Staff clothing colors (top, bottom). */

@@ -157,6 +157,10 @@ export interface GameEvents {
   'interior:exhibit': { key: string; id: string };
   /** A real church was visited (count: how many different ones so far). */
   'church:visited': { id: string; count: number };
+  /** You sat through Mass until the blessing; a service begins or ends in the church you're in; what you hear of it. */
+  'church:mass': { id: string };
+  'church:service': { on: boolean };
+  'church:sound': { kind: 'organ' | 'chant' | 'altarBell'; x: number; y: number; z: number; turn?: number };
   /** A place was reached for the first time (it now shows on the map). */
   'map:discovered': { id: string };
   'vehicle:enter': { kind: string };

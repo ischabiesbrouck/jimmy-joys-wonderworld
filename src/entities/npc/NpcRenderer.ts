@@ -24,6 +24,14 @@ export interface NpcLook {
   /** A priest: a long cassock and a clerical collar. */
   robe?: boolean;
   collar?: boolean;
+  /** A monk's or sister's habit: the colour of the hood and scapular (or veil) over the robe. */
+  habit?: THREE.Color;
+  /** A white knotted cord instead of the scapular (Franciscans). */
+  cord?: boolean;
+  /** A sister: a veil instead of hair and hood. */
+  veil?: boolean;
+  /** A priest at Mass: the colour of the chasuble. */
+  chasuble?: THREE.Color;
   /** Long sleeves (left out: about half of the people wear them). */
   longSleeves?: boolean;
 }
@@ -58,9 +66,17 @@ export interface NpcPose {
   clap?: number;
   /** 0 none … 1 an open umbrella in the left hand. */
   umbrella?: number;
+  /** 0..1: hands folded in prayer; arms opened in prayer (the priest); on the knees. */
+  pray?: number;
+  orans?: number;
+  kneel?: number;
   /** Sideways lean around the feet (radians; cyclists leaning into a turn). */
   lean?: number;
 }
+
+/** How high the kneeling board of a pew is (m). */
+const KNEELER = 0.2;
+const GOLD = new THREE.Color(0xd9ab3c);
 
 /** A color as one number: 8 bits per channel, square-root coded so dark clothes keep their shade. */
 function pack(c: THREE.Color): number {
@@ -149,6 +165,8 @@ export class NpcRenderer {
   private readonly skirt: Part;
   private readonly robe: Part;
   private readonly collar: Part;
+  /** Habits and vestments (see NpcParts). */
+  private readonly dress: Record<'hood' | 'scapular' | 'apron' | 'cord' | 'veil' | 'chasuble', Part>;
   private readonly parts: Part[];
   /** Made when the first umbrella goes up. */
   private umbrellas: Umbrellas | null = null;
@@ -171,7 +189,8 @@ export class NpcRenderer {
   /** Thigh, shin and shoe matrices of both legs, in the hips' space. */
   private readonly legs = [0, 1].map(() => ({ thigh: new THREE.Matrix4(), shin: new THREE.Matrix4(), foot: new THREE.Matrix4() }));
 
-  constructor(capacity: number) {
+  /** `robes`: how many people can wear a cassock or habit at once. */
+  constructor(capacity: number, robes = 16) {
     void MocapLibrary.load();
     this.capacity = capacity;
     const p = buildNpcParts();
@@ -184,9 +203,14 @@ export class NpcRenderer {
     this.glasses = this.instanced(p.glasses, capacity);
     this.skirt = this.instanced(p.skirt, capacity, true);
     // (Few people wear a cassock: a small pool is enough.)
-    this.robe = this.instanced(p.robe, Math.min(capacity, 16), true);
-    this.collar = this.instanced(p.collar, Math.min(capacity, 16));
-    this.parts = [this.torso, this.arm, this.leg, this.foot, this.head, ...this.hair, this.glasses, this.skirt, this.robe, this.collar];
+    const few = Math.min(capacity, robes);
+    this.robe = this.instanced(p.robe, few, true);
+    this.collar = this.instanced(p.collar, few);
+    this.dress = {
+      hood: this.instanced(p.hood, few, true), scapular: this.instanced(p.scapular, few, true), apron: this.instanced(p.apron, few, true),
+      cord: this.instanced(p.cord, few, true), veil: this.instanced(p.veil, few), chasuble: this.instanced(p.chasuble, few, true),
+    };
+    this.parts = [this.torso, this.arm, this.leg, this.foot, this.head, ...this.hair, this.glasses, this.skirt, this.robe, this.collar, ...Object.values(this.dress)];
     this.group.name = 'Pedestrians';
   }
 
@@ -252,6 +276,8 @@ export class NpcRenderer {
     const spring = push * (run * 0.05 + (s < 0.8 ? 0.012 * Math.min(1, stride) : 0));
     let hipY = (spring - lowest) * s;
     hipY += (0.48 - hipY) * pose.sit;
+    const kneel = pose.kneel ?? 0;
+    hipY += ((THIGH + 0.06) * s + KNEELER - hipY) * kneel;
     hipY += (0.95 - hipY) * pose.ride;
     hipY += (HIP_Y * s + 0.06 - hipY) * pose.fall;
 
@@ -269,6 +295,12 @@ export class NpcRenderer {
     b.copy(chest).multiply(tmp.makeTranslation(0, -WAIST_Y, 0)).multiply(tmp.makeScale(build * (1 + breathe * 0.4), 1, depth * (1 + breathe)));
     this.put(this.torso, a, b);
     if (look.collar) this.put(this.collar, b);
+    const habit = look.habit ? pack(look.habit) : 0;
+    if (look.habit) {
+      if (!look.cord) this.dyed(this.dress.scapular, habit, a, b);
+      if (!look.veil) this.dyed(this.dress.hood, habit, a, b);
+    }
+    if (look.chasuble) this.dyed(this.dress.chasuble, pack(look.chasuble), a, b, pack(GOLD));
 
     // Skirt or cassock: walking, the lower part widens to the front and back just enough for the knees; sitting, it
     // lies over the thighs.
@@ -287,8 +319,21 @@ export class NpcRenderer {
       b.copy(hips)
         .multiply(tmp.makeRotationX(((l + r) / 2) * pose.sit))
         .multiply(tmp.makeTranslation(0, 0, (front - back) / 2))
-        .multiply(tmp.makeScale(build, look.robe ? 1 - pose.sit * 0.42 : 1, (depth * ((front + back) / 2) * (1 - pose.sit * 0.45)) / half));
+        .multiply(tmp.makeScale(build, look.robe ? 1 - pose.sit * 0.42 - kneel * 0.4 : 1, (depth * ((front + back) / 2) * (1 - pose.sit * 0.45)) / half));
+      // (Only a cassock shows its row of buttons.)
+      const buttons = this.misc.x;
+      if (look.habit || look.chasuble) this.misc.x = this.colors.z;
       this.put(look.robe ? this.robe : this.skirt, a, b);
+      this.misc.x = buttons;
+      if (look.habit) this.dyed(look.cord ? this.dress.cord : this.dress.apron, habit, a, b);
+      // Sitting, a robe hangs from the knees down over the shins.
+      if (look.robe && pose.sit > 0.35) {
+        const [l0, l1] = [this.legs[0]!.shin, this.legs[1]!.shin];
+        b.copy(l0);
+        for (let i = 12; i < 15; i++) b.elements[i] = (l0.elements[i]! + l1.elements[i]!) / 2;
+        b.premultiply(this.root).multiply(tmp.makeTranslation(0, 0.045, 0.005)).multiply(tmp.makeScale(build * 0.86, 1.12 * pose.sit, 0.5));
+        this.put(this.skirt, b);
+      }
     }
 
     // Head: a child's is bigger for its body.
@@ -296,7 +341,8 @@ export class NpcRenderer {
     a.copy(chest).multiply(tmp.makeTranslation(0, NECK_Y - WAIST_Y, 0)).multiply(tmp.makeRotationFromQuaternion(this.joint(J.head))).multiply(tmp.makeScale(headSize, headSize, headSize));
     this.put(this.head, a);
     const hair = this.hair[Math.max(0, Math.min(HAIR_STYLES - 1, look.hairStyle ?? 0))];
-    if (hair) this.put(hair, a);
+    if (look.veil) this.dyed(this.dress.veil, habit, a);
+    else if (hair) this.put(hair, a);
     if (look.glasses) this.put(this.glasses, a);
 
     // Limbs: sturdier people have thicker arms and legs.
@@ -332,6 +378,16 @@ export class NpcRenderer {
   private pitch(j: number): number {
     const q = this.joint(j);
     return Math.atan2(2 * (q.w * q.x + q.y * q.z), 1 - 2 * (q.x * q.x + q.z * q.z));
+  }
+
+  /** Put a part in a colour of its own (and a second one for its trimmings) instead of the person's clothes. */
+  private dyed(part: Part, color: number, m: THREE.Matrix4, second?: THREE.Matrix4, trim?: number): void {
+    const { y, z } = this.colors;
+    this.colors.y = color;
+    if (trim !== undefined) this.colors.z = trim;
+    this.put(part, m, second);
+    this.colors.y = y;
+    this.colors.z = z;
   }
 
   private put(part: Part, m: THREE.Matrix4, second?: THREE.Matrix4): void {
