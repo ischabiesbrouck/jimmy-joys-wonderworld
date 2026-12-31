@@ -171,6 +171,8 @@ export interface GameEvents {
   'race:done': { mode: 'race' | 'trial'; place: number; of: number };
   /** A small game was played to the end (`total`: all your stars together). */
   'game:done': { id: string; stars: number; total: number };
+  /** A story or mission came to one of its endings (`found`: how many of its endings you've seen; `missions`: short ones played). */
+  'story:end': { script: string; ending: string; found: number; of: number; missions: number };
   /** Sounds of a race or a small game (`note`: which key, for the bells). */
   'play:sound': { kind: 'tick' | 'go' | 'good' | 'bad' | 'win' | 'note'; note?: number };
   /** You got into the cable car; the chapel bell strikes. */

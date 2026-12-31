@@ -12,6 +12,7 @@ import type { Buddy } from './Buddy';
 import type { Emergencies } from './Emergencies';
 import type { Jobs } from './Jobs';
 import type { Minigames } from './Minigames';
+import type { Story } from './Story';
 import type { Money } from './Money';
 import type { Quests } from './Quests';
 import type { WorldGenerator } from '../world/WorldGenerator';
@@ -81,6 +82,7 @@ export class Phone implements GameSystem {
   /** Jimmy or Joy, whichever you're not; set by main. */
   buddy: Buddy | null = null;
   games: Minigames | null = null;
+  story: Story | null = null;
   /** Apps that open a screen of their own; set by main. */
   openMap: (() => void) | null = null;
   openTogether: (() => void) | null = null;
@@ -254,6 +256,20 @@ export class Phone implements GameSystem {
     }
     if (contact === 'jobs') {
       this.showJobs();
+      return;
+    }
+    if (contact === 'stories') {
+      this.panel.showStories(this.clock, (this.story?.list() ?? []).map((r) => {
+        const busy = r.state === 'active' || r.state === 'paused';
+        return {
+          emoji: r.script.emoji, title: t(r.script.title), about: t(busy && r.task ? r.task : r.script.about), found: r.found, of: r.script.endings.length,
+          label: t(busy ? 'storyGoOn' : r.found ? 'storyAgain' : 'storyStart'),
+          go: () => {
+            this.close();
+            void this.story?.open(r.script.id);
+          },
+        };
+      }));
       return;
     }
     if (contact === 'games') {

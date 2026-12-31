@@ -287,3 +287,132 @@
   color: var(--ui-fg);
   font: 700 16px var(--font);
 }
+
+/* ---------- The story: what to do now, and the page in the menu ---------- */
+
+.story-card {
+  position: absolute;
+  top: calc(var(--safe-top) + 66px);
+  left: var(--safe-left);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(370px, 44vw);
+  min-height: 52px;
+  padding: 7px 14px 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  text-align: left;
+  cursor: pointer;
+}
+
+.story-card[hidden] {
+  display: none;
+}
+
+.story-card__emoji {
+  font-size: 25px;
+}
+
+.story-card__text {
+  display: grid;
+  min-width: 0;
+}
+
+.story-card small {
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+
+.story-card b {
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.story-card em {
+  margin-left: auto;
+  color: var(--ui-muted);
+  font-size: 15px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.choice__btn kbd {
+  min-width: 24px;
+  font-size: 14px;
+}
+
+.is-touch .choice__btn kbd {
+  display: none;
+}
+
+.menu__story {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  align-items: start;
+  gap: 10px 12px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--night-line);
+}
+
+.menu__story b {
+  font-size: 18px;
+}
+
+.menu__story--main b {
+  font-size: 23px;
+}
+
+.menu__story p {
+  margin: 3px 0 0;
+  color: var(--night-muted);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.menu__ends {
+  display: flex;
+  gap: 5px;
+}
+
+.menu__ends span {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: var(--night-2);
+  font-size: 15px;
+}
+
+.menu__story .menu__go {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.menu__go {
+  min-height: 46px;
+  padding: 6px 16px;
+  border: 2px solid var(--night-line);
+  border-radius: 12px;
+  background: none;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.menu__go.is-current {
+  border-color: var(--yellow);
+  background: var(--yellow);
+}
+
+#ui .menu__go.is-current {
+  color: var(--night);
+}
+
+.menu__go--quiet {
+  margin: 16px 0;
+}

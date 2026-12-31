@@ -364,8 +364,14 @@ export class Traffic implements GameSystem {
       const d = Math.hypot(mx - player.x, mz - player.z);
       if (d < SPAWN_MIN || d > SPAWN_MAX) continue;
       const length = Math.hypot(to.x - from.x, to.z - from.z);
-      // Don't spawn on top of another car.
-      if (this.cars.some((c) => c.from === from && c.to === to && Math.abs(c.t - length / 2) < 16)) continue;
+      // Not on top of another car, and with room to brake behind one (a queue may stand there).
+      const dx = to.x - from.x;
+      const dz = to.z - from.z;
+      if (this.cars.some((c) => {
+        const away = Math.hypot(c.pos.x - mx, c.pos.z - mz);
+        const sameWay = Math.sin(c.heading) * dx + Math.cos(c.heading) * dz > 0;
+        return sameWay && away < (c.speed < 3 ? 45 : 22);
+      })) continue;
       const kind = this.pickKind(from.junction && to.junction);
       this.cars.push(this.makeCar(kind, from, to, length / 2, length));
       return;

@@ -7,12 +7,13 @@ import { FigurePortraits } from '../render/FigurePortraits';
 import { QUALITIES } from '../render/Graphics';
 import type { FreeArea, MenuStage } from '../systems/MenuStage';
 import type { Quests } from '../systems/Quests';
+import type { Story } from '../systems/Story';
 import { el, listen } from './dom';
 import { icon, type IconName } from './icons';
 import { keyGroups, renderKeys } from './KeyList';
 import { meter } from './Meter';
 
-type PageId = 'main' | 'figure' | 'together' | 'quests' | 'settings' | 'keys';
+type PageId = 'main' | 'story' | 'figure' | 'together' | 'quests' | 'settings' | 'keys';
 
 interface Page {
   root: HTMLElement;
@@ -62,6 +63,7 @@ export class GameMenu implements GameSystem {
   /** Somebody is at the door: the menu opens on that page. */
   knocking: (() => boolean) | null = null;
   quests: Quests | null = null;
+  story: Story | null = null;
   coins: (() => number) | null = null;
 
   private readonly engine: Engine;
@@ -119,6 +121,7 @@ export class GameMenu implements GameSystem {
       return b;
     };
     this.play = item('play', 'resume', () => engine.setPaused(false));
+    item('book', 'menuStory', () => this.open('story'));
     item('people', 'together', () => this.open('together'));
     item('smile', 'menuFigure', () => this.open('figure'));
     item('star', 'menuQuests', () => this.open('quests'));
@@ -141,6 +144,7 @@ export class GameMenu implements GameSystem {
     });
 
     this.togetherBody = this.sub('together', 'together', true, () => this.onTogether?.());
+    this.storyPage();
     this.figurePage();
     this.questPage();
     this.options = this.settingsPage();
@@ -335,6 +339,48 @@ export class GameMenu implements GameSystem {
         } else if (q.goal > 1) state.textContent = `${q.progress} / ${q.goal}`;
         if (!q.done && q.goal > 1) el('i', 'menu__quest-bar', row).style.setProperty('--p', `${(q.progress / q.goal) * 100}%`);
       }
+    });
+  }
+
+  /** The story and the missions: how far you are, and the endings you've seen. */
+  private storyPage(): void {
+    const t = this.engine.i18n.t.bind(this.engine.i18n);
+    const body = this.sub('story', 'menuStory', true, () => {
+      body.replaceChildren();
+      this.story?.list().forEach((r, i) => {
+        if (i === 1) el('h3', 'menu__group', body).textContent = t('storyMissions');
+        const row = el('div', `menu__story${i === 0 ? ' menu__story--main' : ''}`, body);
+        el('span', 'menu__sticker', row).textContent = r.script.emoji;
+        const text = el('div', '', row);
+        el('b', '', text).textContent = t(r.script.title);
+        const busy = r.state === 'active' || r.state === 'paused';
+        el('p', '', text).textContent = busy && r.task ? `${r.chapter ? `${t(r.chapter)}. ` : ''}${t(r.task)}.` : t(r.script.about);
+        const ends = el('p', 'menu__ends', text);
+        for (const e of r.script.endings) {
+          const seen = this.story?.seen(r.script.id, e.id) ?? false;
+          const s = el('span', seen ? '' : 'is-hidden', ends);
+          s.textContent = seen ? e.emoji : '?';
+          s.title = seen ? t(e.title) : t('storyUnseen');
+        }
+        const go = el('button', 'menu__go', row);
+        go.type = 'button';
+        go.dataset.stop = '';
+        go.textContent = t(busy ? 'storyGoOn' : r.found ? 'storyAgain' : 'storyStart');
+        go.setAttribute('aria-label', `${go.textContent}: ${t(r.script.title)}`);
+        go.addEventListener('click', () => {
+          this.engine.setPaused(false);
+          void this.story?.open(r.script.id);
+        });
+      });
+      if (!this.story?.playing) return;
+      const stop = el('button', 'menu__go menu__go--quiet', body);
+      stop.type = 'button';
+      stop.dataset.stop = '';
+      stop.textContent = t('storyPause');
+      stop.addEventListener('click', () => {
+        this.story?.pause();
+        this.open('story');
+      });
     });
   }
 

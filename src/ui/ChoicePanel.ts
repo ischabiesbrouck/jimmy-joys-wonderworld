@@ -31,6 +31,11 @@ export class ChoicePanel {
     this.text = el('p', 'choice__text', card);
     this.text.setAttribute('aria-live', 'polite');
     this.buttons = el('div', 'choice__buttons', card);
+    window.addEventListener('keydown', (e) => {
+      // (The game may be paused behind its menu: then the numbers are not for us.)
+      if (this.root.hidden || e.repeat || !/^(Digit|Numpad)[1-9]$/.test(e.code) || parent.classList.contains('is-menu')) return;
+      (this.buttons.children[Number(e.code.slice(-1)) - 1] as HTMLElement | undefined)?.click();
+    });
   }
 
   get open(): boolean {
@@ -47,6 +52,12 @@ export class ChoicePanel {
     for (const c of choices) {
       const b = el('button', `map-btn choice__btn${c.current ? ' is-current' : ''}`, this.buttons);
       b.textContent = c.label;
+      const n = this.buttons.children.length;
+      if (n < 10 && choices.length > 1) {
+        const key = el('kbd', '');
+        key.textContent = String(n);
+        b.prepend(key);
+      }
       b.addEventListener('click', () => c.pick());
     }
   }

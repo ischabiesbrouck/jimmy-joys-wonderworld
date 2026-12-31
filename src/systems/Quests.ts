@@ -108,6 +108,16 @@ export class Quests implements GameSystem, CrowdContext {
       }),
       ev.on('money:changed', ({ bank }) => this.set('save', Math.max(this.progress.get('save') ?? 0, bank))),
       ev.on('portal:travel', () => add('portal')),
+      ev.on('story:end', ({ script, found, missions }) => {
+        if (script === 'clock') {
+          this.set('story', 1);
+          this.set('storyEnds', found);
+        }
+        this.set('missions', Math.max(this.progress.get('missions') ?? 0, missions));
+      }),
+      ev.on('game:done', ({ total }) => this.set('gameStars', Math.max(this.progress.get('gameStars') ?? 0, total))),
+      ev.on('race:done', ({ mode, place }) => mode === 'race' && place === 1 && this.set('racer', 1)),
+      ev.on('drive:points', ({ points }) => this.set('tidy', Math.max(this.progress.get('tidy') ?? 0, points))),
       ev.on('church:visited', ({ count }) => this.set('churches', Math.max(this.progress.get('churches') ?? 0, count))),
       ev.on('flight:landed', () => add('fly')),
       ev.on('player:dance', () => add('dance')),

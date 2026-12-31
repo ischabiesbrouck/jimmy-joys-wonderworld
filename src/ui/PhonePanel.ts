@@ -6,7 +6,7 @@ import { el, iconButton } from './dom';
 import { icon, type IconName } from './icons';
 
 /** Everything you can tap on the home screen: apps, and people you can call. */
-export type Contact = 'dealer' | 'myCar' | 'taxi' | 'emergency' | 'garage' | 'bank' | 'quests' | 'community' | 'jobs' | 'map' | 'together' | 'buddy' | 'games';
+export type Contact = 'dealer' | 'myCar' | 'taxi' | 'emergency' | 'garage' | 'bank' | 'quests' | 'community' | 'jobs' | 'map' | 'together' | 'buddy' | 'games' | 'stories';
 export type Service = 'police' | 'fire' | 'ambulance' | 'mechanic';
 
 export interface PhoneCallbacks {
@@ -42,12 +42,13 @@ const hex = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
 /** Each app has its own colour, so you find it back without reading. */
 const APPS: ReadonlyArray<{ id: Contact; icon: IconName; name: StringKey; color: string }> = [
   { id: 'quests', icon: 'star', name: 'phoneQuests', color: '#a8701a' },
+  { id: 'stories', icon: 'book', name: 'phoneStories', color: '#1f6f78' },
   { id: 'jobs', icon: 'briefcase', name: 'phoneJobs', color: '#6d4a33' },
   { id: 'games', icon: 'gamepad', name: 'phoneGames', color: '#b5431f' },
   { id: 'community', icon: 'home', name: 'phoneCommunity', color: '#3c7a4b' },
   { id: 'together', icon: 'people', name: 'phoneTogether', color: '#6f4f93' },
   { id: 'buddy', icon: 'smile', name: 'phoneBuddy', color: '#8a3f5c' },
-  { id: 'map', icon: 'map', name: 'map', color: '#1f6f78' },
+  { id: 'map', icon: 'map', name: 'map', color: '#2f5f8a' },
   { id: 'bank', icon: 'coin', name: 'contactBank', color: '#23506b' },
   { id: 'dealer', icon: 'car', name: 'phoneCars', color: '#97371a' },
   { id: 'myCar', icon: 'lock', name: 'contactMyCar', color: '#4d5a60' },
@@ -242,6 +243,21 @@ export class PhonePanel {
       b.type = 'button';
       b.textContent = this.t(r.active ? 'jobQuit' : 'jobTake');
       b.addEventListener('click', () => this.cb.job(r.active ? null : r.id));
+    }
+  }
+
+  /** The story and the missions. */
+  showStories(clock: string, rows: Array<{ emoji: string; title: string; about: string; found: number; of: number; label: string; go: () => void }>): void {
+    const list = el('div', 'phone__list', this.app(clock, 'phoneStories'));
+    for (const r of rows) {
+      const row = el('div', 'phone__job', list);
+      row.innerHTML = `<i>${r.emoji}</i><span><b></b><small></small></span><em>${r.found} / ${r.of}</em>`;
+      (row.querySelector('span b') as HTMLElement).textContent = r.title;
+      (row.querySelector('small') as HTMLElement).textContent = r.about;
+      const b = el('button', 'map-btn', row);
+      b.type = 'button';
+      b.textContent = r.label;
+      b.addEventListener('click', r.go);
     }
   }
 

@@ -42,6 +42,7 @@ import { FirstPersonView } from './systems/FirstPersonView';
 import { HomeDecor } from './systems/HomeDecor';
 import { Pet } from './systems/Pet';
 import { Cast } from './systems/play/Cast';
+import { Story } from './systems/Story';
 import { Quests } from './systems/Quests';
 import { Racing } from './systems/Racing';
 import { WebHero } from './systems/WebHero';
@@ -234,6 +235,10 @@ async function bootstrap(): Promise<void> {
   // The five real churches: visits (a quest) and each church's guide ("museum of God").
   const churches = new Churches(engine);
   engine.addSystem(churches);
+  // The story of the bell that went missing, and the missions around it.
+  const story = new Story(engine, world, player, { cast, alps, vehicles, cameraRig, racing, games, money, atmosphere, interiors, loading: loadingScreen });
+  engine.addSystem(story);
+  phone.story = story;
   // Points for driving tidily.
   const driveScore = new DriveScore(engine, world, player, traffic);
   driveScore.free = () => racing.active || games.active || inCircuit(player.renderPosition.x, player.renderPosition.z);
@@ -241,6 +246,7 @@ async function bootstrap(): Promise<void> {
   // The round mini map (compass button / O): your task and people who need you, on both maps.
   const miniMap = new MiniMap(engine, world, player, cameraRig, worldMap);
   miniMap.addSource(() => community.goals());
+  miniMap.addSource(() => story.goals());
   miniMap.addSource(() => games.goals());
   miniMap.addSource(() => jobs.goals());
   miniMap.addSource(() => quests.goals());
@@ -270,6 +276,7 @@ async function bootstrap(): Promise<void> {
   // The menu moves the camera to the front of you, so it comes after everything that moves.
   const menu = new GameMenu(engine, player, new MenuStage(engine, player, world));
   menu.quests = quests;
+  menu.story = story;
   new TogetherPage(menu, engine, together);
   phone.openMap = () => worldMap.open();
   phone.openTogether = () => menu.showTogether();
@@ -303,6 +310,7 @@ async function bootstrap(): Promise<void> {
   engine.save.register('driving', driveScore.saveProvider());
   engine.save.register('games', games.saveProvider());
   engine.save.register('racing', racing.saveProvider());
+  engine.save.register('story', story.saveProvider());
   engine.save.register('buddy', buddy.saveProvider());
   engine.save.register('hero', webHero.saveProvider());
   engine.save.register('community', community.saveProvider());

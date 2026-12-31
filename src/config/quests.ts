@@ -5,6 +5,7 @@ export type QuestId =
   | 'towns3' | 'towns7' | 'teddy' | 'eggs' | 'coaster' | 'allRides' | 'book' | 'gift' | 'thief'
   | 'help' | 'portal' | 'fly' | 'dance' | 'pet' | 'decor' | 'save' | 'car' | 'fp'
   | 'job' | 'allJobs'
+  | 'story' | 'storyEnds' | 'missions' | 'gameStars' | 'racer' | 'tidy'
   | 'hero' | 'heroRescue' | 'tricks' | 'churches'
   | `task_${TaskKind}` | 'forgive' | 'restore' | 'changed' | 'society80' | 'neighbours';
 
@@ -28,6 +29,12 @@ export const QUESTS: readonly QuestDef[] = [
   { id: 'restore', sticker: '🔄', title: 'questRestore', goal: 1, reward: 10 },
   { id: 'changed', sticker: '🌱', title: 'questChanged', goal: 1, reward: 20 },
   { id: 'society80', sticker: '🎉', title: 'questSociety80', goal: 80, reward: 30 },
+  { id: 'story', sticker: '🔔', title: 'questStory', goal: 1, reward: 20 },
+  { id: 'storyEnds', sticker: '📖', title: 'questStoryEnds', goal: 5, reward: 40 },
+  { id: 'missions', sticker: '🧭', title: 'questMissions', goal: 5, reward: 25 },
+  { id: 'gameStars', sticker: '⭐', title: 'questGameStars', goal: 15, reward: 25 },
+  { id: 'racer', sticker: '🏁', title: 'questRacer', goal: 1, reward: 10 },
+  { id: 'tidy', sticker: '🚦', title: 'questTidy', goal: 100, reward: 10 },
   { id: 'churches', sticker: '⛪', title: 'questChurches', goal: 5, reward: 25 },
   { id: 'job', sticker: '💼', title: 'questJob', goal: 1, reward: 5 },
   { id: 'allJobs', sticker: '🏅', title: 'questAllJobs', goal: 4, reward: 25 },
