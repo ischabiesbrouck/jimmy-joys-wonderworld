@@ -222,9 +222,12 @@ Each entry: what we decided, why, and when to revisit.
 | 5.81 | Street events | One at a time, about 42 m away, never during a talk, a race or a mission drive, and fitting the hour and the weather. Everything brought along is cleaned up when it's over or you've walked away. |
 | 5.82 | Touch controls per situation | Walking, driving and flying each have their own buttons. All messages stand in one column, so they push each other aside instead of overlapping. Left-handed is one mirrored style, sizes are one factor. |
 | 5.83 | One list of settings | `ui/SettingsRows.ts` makes the rows for both the menu and the phone in the game. Each change is saved at once; one made while a save is being written is saved right after it. |
+| 5.84 | Sculpted people, painted faces | No downloads. `entities/BodyShapes.ts` sculpts heads (sockets, nose, cheeks, jaw), ears, hands with fingers, shoes and hair for Jimmy, Joy and the townspeople alike. `render/FaceShading.ts` paints eyes, brows, lips, freckles, stubble and age in the shader, so they stay crisp at any distance and a mouth can move without extra parts. Clothes get folds from a per-vertex attribute. |
+| 5.85 | Variety in the crowd | Eleven hair styles, eight prints, jackets, hoodies, scarves, rucksacks, beards and glasses, each a separate instanced part. People beyond 13 m use a light version. `inUniform` and `plainClothes` (`CrowdPlanner`) dress uniforms and habits, so nobody wears a hoodie over one. All people together took about 2 of the 81 ms of a frame on the test laptop (one street, hidden window). |
 
 ### Known limitations (Phase 5)
 
+- **People's clothes** are not simulated cloth: with the knee at its highest a thigh can show for a moment through the hem of an open jacket.
 - **On a phone:** tried with simulated fingers at phone and tablet sizes, not yet on a real one; how smoothly it runs there is unknown.
 - **The story, the small games and the races** are played alone, also when friends are in the city.
 

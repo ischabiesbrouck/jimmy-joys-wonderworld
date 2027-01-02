@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { Random } from '../../core/Random';
 import type { Poi, PoiKind } from '../../world/city/Poi';
-import { BOTTOMS, HAIR, SKIN, TOPS } from './NpcModel';
-import type { NpcLook } from './NpcRenderer';
+import { ACCENTS, BOTTOMS, HAIR, JACKETS, SKIN, TOPS } from './NpcModel';
+import { type NpcLook, Print } from './NpcRenderer';
 
 type Weights = Record<PoiKind, number>;
 
@@ -93,23 +93,71 @@ export function randomLook(rng: Random): NpcLook {
   const c = (list: readonly number[]): THREE.Color => new THREE.Color(rng.pick(list as number[]));
   const hairIndex = rng.int(0, HAIR.length - 1);
   // Grey hair only for adults.
-  const hair = child && HAIR[hairIndex] === 0xa0a0a0 ? HAIR[0] : HAIR[hairIndex];
+  let hair = child && HAIR[hairIndex] === 0xa0a0a0 ? HAIR[0] : HAIR[hairIndex];
   const elder = !child && hair === 0xa0a0a0;
-  // Hair styles: 0 short, 1 long, 2 ponytail, 3 bun, 4 curly, 5 balding, 6 cap.
-  const style = elder ? rng.pick([0, 3, 5, 5]) : child ? rng.pick([0, 1, 2, 2, 4, 6]) : rng.pick([0, 0, 1, 1, 2, 3, 4, 6]);
+  // Hair styles: 0 short, 1 long, 2 ponytail, 3 bun, 4 curly, 5 balding, 6 baseball cap, 7 bob, 8 swept up, 9 woolly hat, 10 plaits.
+  const style = elder ? rng.pick([0, 3, 5, 5, 7]) : child ? rng.pick([0, 1, 2, 4, 6, 7, 8, 9, 10, 10]) : rng.pick([0, 0, 0, 1, 1, 2, 3, 4, 6, 7, 8, 8, 9]);
   const skirt = !elder && rng.chance(child ? 0.22 : 0.18);
+  const skin = c(SKIN);
+  // Dark skin goes with dark hair (or grey), not with blond or red.
+  if (skin.r < 0.6 && hair !== 0xa0a0a0 && hair !== 0x2b1d14) hair = hairIndex % 2 ? 0x2b1d14 : 0x1c1c1c;
+  const top = c(TOPS);
+  // A second colour that stands out from the top.
+  let accent = c(ACCENTS);
+  for (let i = 0; i < 4 && Math.abs(accent.r - top.r) + Math.abs(accent.g - top.g) + Math.abs(accent.b - top.b) < 0.35; i++) accent = c(ACCENTS);
+  // Long hair, a bob, a bun or plaits go with coloured lips now and then, short hair with stubble or a beard.
+  const longHair = [1, 2, 3, 7, 10].includes(style);
+  const bristly = !child && !longHair && !skirt;
+  const beard = bristly && rng.chance(elder ? 0.4 : 0.22);
+  const jacket = !skirt && rng.chance(child ? 0.16 : 0.28) ? c(JACKETS) : undefined;
+  const hoodie = !jacket && rng.chance(child ? 0.22 : 0.14);
   return {
-    skin: c(SKIN),
-    top: c(TOPS),
+    skin,
+    top,
     bottom: c(skirt ? [0x7b4f9d, 0xd8322a, 0x2f6fd6, 0xff7eb6, 0x2e3a5a, 0xf2c230] : BOTTOMS),
-    shoes: c([0x2a2a2a, 0xf2f2f2, 0x6b4a2e, 0x3355aa, 0xcc3333]),
+    shoes: c([0x2a2a2a, 0xe8e6e0, 0x6b4a2e, 0x3355aa, 0xb8392f, 0x4a6b52]),
     hair: new THREE.Color(hair),
     scale: child ? rng.range(0.6, 0.72) : rng.range(0.92, 1.06),
     hairStyle: style,
     build: child ? rng.range(0.92, 1.05) : rng.range(0.9, 1.2),
     skirt,
     glasses: rng.chance(elder ? 0.6 : child ? 0.1 : 0.18),
+    print: hoodie ? Print.None : rng.pick(child ? [1, 1, 2, 4, 5, 5, 5, 6, 6, 8, 0] : elder ? [0, 0, 3, 3, 7, 7, 1] : [0, 0, 1, 1, 2, 3, 3, 4, 5, 6, 7, 7, 8]),
+    accent,
+    jacket,
+    hoodie,
+    longSleeves: hoodie || undefined,
+    scarf: !hoodie && rng.chance(elder ? 0.2 : 0.07),
+    pack: rng.chance(child ? 0.3 : 0.12),
+    beard,
+    stubble: bristly && !beard ? rng.int(0, 3) : 0,
+    freckles: rng.chance(child ? 0.35 : 0.14) && skin.r + skin.g > 1.1,
+    age: elder ? rng.int(2, 3) : child ? 0 : rng.pick([0, 0, 0, 1]),
+    lips: !child && longHair && rng.chance(0.65),
   };
+}
+
+/** Nothing worn over or on the clothes: for a uniform, a habit, a wedding dress. */
+export function plainClothes(look: NpcLook): NpcLook {
+  look.print = Print.None;
+  look.jacket = look.accent = undefined;
+  look.hoodie = look.scarf = look.pack = false;
+  return look;
+}
+
+/** Put on a uniform. `head` is the colour of a cap, or (one of the natural colours) of the hair. */
+export function inUniform(look: NpcLook, top: number, bottom: number, head?: number): NpcLook {
+  plainClothes(look);
+  look.top.setHex(top);
+  look.bottom.setHex(bottom);
+  if (head !== undefined && !HAIR.includes(head)) {
+    look.hairStyle = 6;
+    look.accent = new THREE.Color(head);
+  } else {
+    if (look.hairStyle === 6 || look.hairStyle === 9) look.hairStyle = 0;
+    if (head !== undefined) look.hair.setHex(head);
+  }
+  return look;
 }
 
 /** Grey hair means an older person: they walk a little slower and stooped. */

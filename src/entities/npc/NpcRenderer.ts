@@ -1,11 +1,16 @@
 import * as THREE from 'three';
-import { patchCharacterShader } from '../../render/CharacterShading';
 import { MocapLibrary } from '../MocapLibrary';
-import { patchNpcBones, withNpcBones } from './NpcBones';
-import { EYE_Y, HAIR_STYLES, HIP_Y, LEG_X, MOUTH_Y, NECK_Y, SHIN, SHOULDER_X, SHOULDER_Y, SOLE, THIGH, UPPER_ARM, WAIST_Y, buildNpcParts } from './NpcModel';
+import { withNpcBones } from './NpcBones';
+import { npcMaterial } from './NpcMaterial';
+import { HAIR_STYLES, HIP_Y, LEG_X, NECK_Y, SHIN, SHOULDER_X, SHOULDER_Y, SOLE, THIGH, UPPER_ARM, WAIST_Y, npcParts } from './NpcModel';
 import type { Gesture } from './Gestures';
 import { J, NpcMotion, fract, personality } from './NpcMotion';
 import { Umbrellas } from './Umbrellas';
+
+/** What's on a top. (A flannel check and a plain shirt have buttons and a collar.) */
+export const Print = { None: 0, Stripes: 1, Band: 2, Check: 3, Dots: 4, Picture: 5, Sleeves: 6, Shirt: 7, Halves: 8 } as const;
+/** Colour of the eyes. */
+export const Iris = { Brown: 0, Hazel: 1, Blue: 2, Green: 3, Grey: 4 } as const;
 
 /** Per-person colors (one per body region), size and style. */
 export interface NpcLook {
@@ -37,6 +42,21 @@ export interface NpcLook {
   chasuble?: THREE.Color;
   /** Long sleeves (left out: about half of the people wear them). */
   longSleeves?: boolean;
+  /** The print on the top (see Print), and the second colour: of the print, a hat, a scarf, a rucksack. */
+  print?: number;
+  accent?: THREE.Color;
+  /** An open jacket in this colour over the top; a hood with cords; a scarf; a rucksack. */
+  jacket?: THREE.Color;
+  hoodie?: boolean;
+  scarf?: boolean;
+  pack?: boolean;
+  /** The face: a beard, or stubble (0..3); freckles; lines of age (0..3); coloured lips; eyes (see Iris). */
+  beard?: boolean;
+  stubble?: number;
+  freckles?: boolean;
+  age?: number;
+  lips?: boolean;
+  iris?: number;
 }
 
 /** Blend weights for the animation layers; all 0..1 except `phase` and the angles. */
@@ -95,60 +115,19 @@ function pack(c: THREE.Color): number {
   return b(c.r) * 65536 + b(c.g) * 256 + b(c.b);
 }
 
-function npcMaterial(): THREE.MeshStandardMaterial {
-  const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, metalness: 0 });
-  material.onBeforeCompile = (shader) => {
-    patchNpcBones(shader);
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        'mat4 npcMatrix;',
-        `mat4 npcMatrix;
-// Colors of skin, top, trousers and shoes; then hair, blink, open mouth and long sleeves.
-attribute vec4 iColors; attribute vec4 iMisc;
-varying vec3 vNpcColor;
-float aRegion; vec3 iSkin; vec3 iTop; vec3 iBottom; bool npcSleeve;
-vec3 npcColor(float v) {
-  vec3 c = vec3(floor(v / 65536.0), floor(mod(v, 65536.0) / 256.0), mod(v, 256.0)) / 255.0;
-  return c * c;
-}`,
-      )
-      .replace(
-        'npcMatrix = instanceMatrix;',
-        `npcMatrix = instanceMatrix;
-  iSkin = npcColor(iColors.x); iTop = npcColor(iColors.y); iBottom = npcColor(iColors.z);
-  npcSleeve = aPart.x > 7.5 && iMisc.w > 0.5;
-  aRegion = aPart.x > 7.5 ? (npcSleeve ? 1.0 : 0.0) : aPart.x;`,
-      )
-      .replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-// Blink: squash the eyes toward their center line; talk: open the mouth; a long sleeve is a bit wider than the arm.
-if (aRegion > 4.5 && aRegion < 6.5 && iMisc.y > 0.0) transformed.y = ${EYE_Y.toFixed(3)} + (transformed.y - ${EYE_Y.toFixed(3)}) * (1.0 - 0.92 * iMisc.y);
-if (aRegion > 6.5) transformed.y = ${MOUTH_Y.toFixed(3)} + (transformed.y - ${MOUTH_Y.toFixed(3)}) * (1.0 + 2.6 * iMisc.z);
-if (npcSleeve) transformed.xz *= 1.24;
-vNpcColor = aRegion < 0.5 ? iSkin : aRegion < 1.5 ? iTop : aRegion < 2.5 ? iBottom : aRegion < 3.5 ? npcColor(iColors.w) : aRegion < 4.5 ? npcColor(iMisc.x) : aRegion < 5.5 ? vec3(0.13, 0.075, 0.045) : aRegion < 6.5 ? vec3(0.95) : vec3(0.45, 0.1, 0.12);`,
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vNpcColor;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vNpcColor;');
-    // Skin, fabric and hair shading per region; whether a top is knitted or cotton, and
-    // trousers denim or cotton, is decided per person from their colours.
-    patchCharacterShader(
-      shader,
-      `aRegion < 0.5 ? 1.0 : aRegion < 1.5 ? (fract(dot(iTop, vec3(3.1, 5.7, 7.3))) > 0.62 ? 4.0 : 2.0)
-        : aRegion < 2.5 ? (fract(dot(iBottom, vec3(4.3, 2.9, 6.1))) > 0.4 ? 3.0 : 2.0)
-        : aRegion < 3.5 ? 6.0 : aRegion < 4.5 ? 5.0 : 0.0`,
-    );
-  };
-  material.customProgramCacheKey = () => 'npc-regions-v4';
-  return material;
-}
+/** From here on (m, for an adult) people are drawn with fewer triangles. */
+const NEAR = 13;
+/** Where the camera was last time people were drawn. */
+const viewer = new THREE.Vector3();
+const around = new THREE.Vector3();
+const CORD_WHITE = new THREE.Color(0xe9e4d8);
 
 /** One instanced part (e.g. all legs). */
 interface Part {
   mesh: THREE.InstancedMesh;
   colors: THREE.InstancedBufferAttribute;
   misc: THREE.InstancedBufferAttribute;
+  style: THREE.InstancedBufferAttribute;
   /** The second bone's matrix rows, for the parts that bend. */
   bones: THREE.InstancedBufferAttribute[];
   count: number;
@@ -156,7 +135,8 @@ interface Part {
 
 /**
  * Draws every pedestrian with a handful of instanced meshes (torso, arms, legs, shoes, head, one per hair style,
- * glasses, skirts), so a whole crowd costs about 15 draw calls. Torso, arms and legs are smooth shapes that bend
+ * glasses, skirts, jackets), so a whole crowd costs a few dozen draw calls. Close by, people have fingers, laces and
+ * eyelids; across the street a simpler shape with the same painted face and clothes does. Torso, arms and legs are smooth shapes that bend
  * at the waist, elbows and knees (see NpcBones). Colors are per instance, so each person has their own skin,
  * clothes and hair; the shader blinks their eyes and moves their mouths. How they move comes from NpcMotion
  * (motion capture, with everybody's own gait); here the hips are set so the feet stand exactly on the ground.
@@ -166,12 +146,10 @@ export class NpcRenderer {
   private readonly material = npcMaterial();
   private readonly depthMaterial = withNpcBones(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));
   private readonly distanceMaterial = withNpcBones(new THREE.MeshDistanceMaterial());
-  private readonly torso: Part;
-  private readonly arm: Part;
-  private readonly leg: Part;
-  private readonly foot: Part;
-  private readonly head: Part;
-  private readonly hair: Part[];
+  /** The body near by [1] and far away [0]. */
+  private readonly body: Array<Record<'torso' | 'armL' | 'armR' | 'leg' | 'foot' | 'head', Part> & { hair: Part[] }>;
+  /** Worn by some: see NpcParts. */
+  private readonly worn: Record<'jacket' | 'hoodie' | 'scarf' | 'pack' | 'shirtCollar' | 'beard', Part>;
   private readonly glasses: Part;
   private readonly skirt: Part;
   private readonly robe: Part;
@@ -189,6 +167,7 @@ export class NpcRenderer {
   private readonly motion = new NpcMotion();
   private readonly colors = new THREE.Vector4();
   private readonly misc = new THREE.Vector4();
+  private readonly style = new THREE.Vector4();
   private readonly root = new THREE.Matrix4();
   private readonly hips = new THREE.Matrix4();
   private readonly chest = new THREE.Matrix4();
@@ -205,13 +184,20 @@ export class NpcRenderer {
   constructor(capacity: number, robes = 16) {
     void MocapLibrary.load();
     this.capacity = capacity;
-    const p = buildNpcParts();
-    this.torso = this.instanced(p.torso, capacity, true);
-    this.arm = this.instanced(p.arm, capacity * 2, true);
-    this.leg = this.instanced(p.leg, capacity * 2, true);
-    this.foot = this.instanced(p.foot, capacity * 2);
-    this.head = this.instanced(p.head, capacity);
-    this.hair = p.hair.map((g) => this.instanced(g, capacity));
+    const { near: p, far } = npcParts();
+    this.body = [far, p].map((b) => ({
+      torso: this.instanced(b.torso, capacity, true),
+      armL: this.instanced(b.armL, capacity, true),
+      armR: this.instanced(b.armR, capacity, true),
+      leg: this.instanced(b.leg, capacity * 2, true),
+      foot: this.instanced(b.foot, capacity * 2),
+      head: this.instanced(b.head, capacity),
+      hair: b.hair.map((g) => this.instanced(g, capacity)),
+    }));
+    this.worn = {
+      jacket: this.instanced(p.jacket, capacity, true), hoodie: this.instanced(p.hoodie, capacity, true), scarf: this.instanced(p.scarf, capacity, true),
+      pack: this.instanced(p.pack, capacity, true), shirtCollar: this.instanced(p.shirtCollar, capacity, true), beard: this.instanced(p.beard, capacity),
+    };
     this.glasses = this.instanced(p.glasses, capacity);
     this.skirt = this.instanced(p.skirt, capacity, true);
     // (Few people wear a cassock: a small pool is enough.)
@@ -224,11 +210,12 @@ export class NpcRenderer {
     };
     const some = Math.min(capacity, 14);
     this.held = { phone: this.instanced(p.phone, some), cup: this.instanced(p.cup, some) };
-    this.parts = [...Object.values(this.held), this.torso, this.arm, this.leg, this.foot, this.head, ...this.hair, this.glasses, this.skirt, this.robe, this.collar, ...Object.values(this.dress)];
+    this.parts = [...Object.values(this.held), ...this.body.flatMap(({ hair, ...b }) => [...Object.values(b), ...hair]), ...Object.values(this.worn), this.glasses, this.skirt, this.robe, this.collar, ...Object.values(this.dress)];
     this.group.name = 'Pedestrians';
   }
 
-  private instanced(geometry: THREE.BufferGeometry, capacity: number, bends = false): Part {
+  private instanced(shape: THREE.BufferGeometry, capacity: number, bends = false): Part {
+    const geometry = shape.clone();
     const attribute = (name: string): THREE.InstancedBufferAttribute => {
       const a = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
       geometry.setAttribute(name, a);
@@ -236,6 +223,7 @@ export class NpcRenderer {
     };
     const colors = attribute('iColors');
     const misc = attribute('iMisc');
+    const style = attribute('iStyle');
     const bones = bends ? ['iBone0', 'iBone1', 'iBone2'].map(attribute) : [];
     const mesh = new THREE.InstancedMesh(geometry, this.material, capacity);
     if (bends) {
@@ -247,8 +235,9 @@ export class NpcRenderer {
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     mesh.count = 0;
+    mesh.onBeforeRender = (_r, _s, camera) => void viewer.setFromMatrixPosition(camera.matrixWorld);
     this.group.add(mesh);
-    return { mesh, colors, misc, bones, count: 0 };
+    return { mesh, colors, misc, style, bones, count: 0 };
   }
 
   begin(): void {
@@ -267,11 +256,19 @@ export class NpcRenderer {
     const build = look.build ?? 1;
     const depth = 0.94 + 0.06 * build;
     const [style] = personality(look);
+    const near = around.copy(pos).applyMatrix4(this.group.matrixWorld).distanceToSquared(viewer) < (NEAR * Math.max(s, 0.8)) ** 2;
+    const body = this.body[near ? 1 : 0]!;
     const stride = Math.min(pose.stride, 1.6);
     const run = Math.max(0, stride - 1) / 0.6;
     this.colors.set(pack(look.skin), pack(look.top), pack(look.bottom), pack(look.shoes));
-    const long = look.longSleeves ?? (look.robe === true || fract(style * 11.3) > 0.5);
+    const long = !!look.jacket || (look.longSleeves ?? (look.robe === true || fract(style * 11.3) > 0.5));
     this.misc.set(pack(look.hair), pose.blink ?? 0, pose.mouth ?? 0, long ? 1 : 0);
+    // Whoever has no face of their own gets one from their colours: dark eyes with dark skin and hair, any with fair.
+    const fair = look.skin.r + look.skin.g;
+    const iris = look.iris ?? (fair < 1.15 ? 0 : Math.floor(fract(style * 29.7) * 5));
+    const face = (look.stubble ?? 0) + (look.freckles ? 4 : 0) + 8 * (look.age ?? 0) + (look.lips ? 32 : 0) + 64 * iris;
+    const print = look.print ?? 0;
+    this.style.set(style, look.robe || look.habit ? 0 : print, face, pack(look.accent ?? (look.hairStyle === 6 ? look.hair : CORD_WHITE)));
 
     // The legs first, hanging from the hips; then the hips go where the lower shoe just touches the ground.
     hips.makeRotationFromQuaternion(this.joint(J.body));
@@ -307,8 +304,13 @@ export class NpcRenderer {
     chest.copy(hips).multiply(tmp.makeTranslation(0, WAIST_Y, 0)).multiply(tmp.makeRotationFromQuaternion(this.joint(J.torso)));
     a.copy(hips).multiply(tmp.makeScale(build, 1, depth));
     b.copy(chest).multiply(tmp.makeTranslation(0, -WAIST_Y, 0)).multiply(tmp.makeScale(build * (1 + breathe * 0.4), 1, depth * (1 + breathe)));
-    this.put(this.torso, a, b);
+    this.put(body.torso, a, b);
     if (look.collar) this.put(this.collar, b);
+    if (look.hoodie) this.put(this.worn.hoodie, a, b);
+    if (near && (print === Print.Check || print === Print.Shirt)) this.put(this.worn.shirtCollar, a, b);
+    if (look.scarf) this.put(this.worn.scarf, a, b);
+    if (look.pack && pose.sit < 0.5 && pose.fall < 0.1) this.put(this.worn.pack, a, b);
+    if (look.jacket) this.dyed(this.worn.jacket, pack(look.jacket), a, b);
     const habit = look.habit ? pack(look.habit) : 0;
     if (look.habit) {
       if (!look.cord) this.dyed(this.dress.scapular, habit, a, b);
@@ -351,28 +353,42 @@ export class NpcRenderer {
     }
 
     // Head: a child's is bigger for its body.
-    const headSize = s < 0.8 ? 1.14 : 1;
+    const headSize = s < 0.8 ? 1.2 : 1.07;
     a.copy(chest).multiply(tmp.makeTranslation(0, NECK_Y - WAIST_Y, 0)).multiply(tmp.makeRotationFromQuaternion(this.joint(J.head))).multiply(tmp.makeScale(headSize, headSize, headSize));
-    this.put(this.head, a);
-    const hair = this.hair[Math.max(0, Math.min(HAIR_STYLES - 1, look.hairStyle ?? 0))];
+    this.put(body.head, a);
+    const hair = body.hair[Math.max(0, Math.min(HAIR_STYLES - 1, look.hairStyle ?? 0))];
     if (look.veil) this.dyed(this.dress.veil, habit, a);
     else if (hair) this.put(hair, a);
     if (look.glasses) this.put(this.glasses, a);
+    if (look.beard) this.put(this.worn.beard, a);
 
     // Limbs: sturdier people have thicker arms and legs.
     const thick = 1 + (build - 1) * 0.7;
+    // Under a skirt: dark tights. The sleeves of a jacket are the jacket's.
+    const { y: top, z: bottom } = this.colors;
+    if (look.skirt) this.colors.z = pack(this.tights.copy(look.bottom).multiplyScalar(0.16));
+    const shirtPrint = this.style.y;
     for (let side = 0; side < 2; side++) {
       const leg = this.legs[side]!;
       a.copy(this.root).multiply(leg.thigh).multiply(tmp.makeScale(thick, 1, thick));
       b.copy(this.root).multiply(leg.shin).multiply(tmp.makeTranslation(0, THIGH, 0)).multiply(tmp.makeScale(thick, 1, thick));
-      this.put(this.leg, a, b);
-      this.put(this.foot, a.copy(this.root).multiply(leg.foot));
+      // (The legs' second colour is where a skirt covers them.)
+      this.colors.y = bottom;
+      this.put(body.leg, a, b);
+      this.colors.y = top;
+      this.put(body.foot, a.copy(this.root).multiply(leg.foot));
 
       upper.copy(chest).multiply(tmp.makeTranslation((side ? -1 : 1) * SHOULDER_X * build, SHOULDER_Y - HIP_Y - WAIST_Y, 0)).multiply(tmp.makeRotationFromQuaternion(this.joint(J.armL + side * 2)));
       lower.copy(upper).multiply(tmp.makeTranslation(0, -UPPER_ARM, 0)).multiply(tmp.makeRotationFromQuaternion(this.joint(J.elbowL + side * 2)));
       a.copy(upper).multiply(tmp.makeScale(thick, 1, thick));
       b.copy(lower).multiply(tmp.makeTranslation(0, UPPER_ARM, 0)).multiply(tmp.makeScale(thick, 1, thick));
-      this.put(this.arm, a, b);
+      if (look.jacket) {
+        this.colors.y = pack(look.jacket);
+        this.style.y = 0;
+      }
+      this.put(side ? body.armR : body.armL, a, b);
+      this.colors.y = top;
+      this.style.y = shirtPrint;
       if (side === 1 && (pose.actW ?? 0) > 0.35) {
         if (pose.act === 'phone' || pose.act === 'text') this.dyed(this.held.phone, PHONE, lower);
         else if (pose.act === 'drink') this.dyed(this.held.cup, CUP, lower);
@@ -386,7 +402,10 @@ export class NpcRenderer {
         this.umbrellas.add(this.grip, this.top, open, Math.max(s, 0.78), fract(style * 17.7));
       }
     }
+    this.colors.z = bottom;
   }
+
+  private readonly tights = new THREE.Color();
 
   private joint(j: number): THREE.Quaternion {
     return this.q.fromArray(this.motion.rot, j * 4);
@@ -417,6 +436,7 @@ export class NpcRenderer {
     const f = this.misc;
     part.colors.setXYZW(i, c.x, c.y, c.z, c.w);
     part.misc.setXYZW(i, f.x, f.y, f.z, f.w);
+    part.style.setXYZW(i, this.style.x, this.style.y, this.style.z, this.style.w);
     if (second) {
       const e = second.elements;
       for (let r = 0; r < 3; r++) part.bones[r]!.setXYZW(i, e[r]!, e[r + 4]!, e[r + 8]!, e[r + 12]!);
@@ -438,6 +458,7 @@ export class NpcRenderer {
       send(p.mesh.instanceMatrix);
       send(p.colors);
       send(p.misc);
+      send(p.style);
       p.bones.forEach(send);
     }
   }

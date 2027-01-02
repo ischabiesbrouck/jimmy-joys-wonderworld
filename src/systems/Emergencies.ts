@@ -8,7 +8,7 @@ import { SoftPoints } from '../effects/SoftPoints';
 import { buildBrokenCar, buildBurningBin, buildCat, buildCatTree, buildCone, buildFallenBike, buildLoot } from '../entities/emergency/IncidentProps';
 import type { Vehicle } from '../entities/vehicles/Vehicle';
 import type { VehicleManager } from '../entities/vehicles/VehicleManager';
-import { randomLook } from '../entities/npc/CrowdPlanner';
+import { inUniform, randomLook } from '../entities/npc/CrowdPlanner';
 import { NpcRenderer } from '../entities/npc/NpcRenderer';
 import { type CrowdContext, type Hazard, Pedestrian } from '../entities/npc/Pedestrian';
 import { walkY } from '../entities/npc/SidewalkNav';
@@ -409,11 +409,7 @@ export class Emergencies implements GameSystem, CrowdContext {
   private spawnActor(x: number, z: number, opts: { child?: boolean; uniform?: [number, number, number]; facing?: number; pose?: Actor['pose'] } = {}): Actor {
     let look = randomLook(this.rng);
     for (let i = 0; i < 12 && (look.scale < 0.8) !== (opts.child === true); i++) look = randomLook(this.rng);
-    if (opts.uniform) {
-      look.top.setHex(opts.uniform[0]);
-      look.bottom.setHex(opts.uniform[1]);
-      look.hair.setHex(opts.uniform[2]);
-    }
+    if (opts.uniform) inUniform(look, ...opts.uniform);
     const p = new Pedestrian(this.ids++, look, opts.child ? 1.2 : 1.45);
     p.pos.set(x, this.groundY(x, z), z);
     p.heading = opts.facing ?? 0;
@@ -520,6 +516,10 @@ export class Emergencies implements GameSystem, CrowdContext {
         look.hair.setHex([0x3a2a1a, 0xffd23f, 0xd8322a, 0x1c1c1c][robber.index % 4] ?? 0x3a2a1a);
         look.skin.setHex([0xf2c9a0, 0xc8946a, 0x8a5a3a, 0xe8b890][robber.index % 4] ?? 0xf2c9a0);
         look.hairStyle = [6, 2, 4, 1][robber.index % 4] ?? 6;
+        look.accent = new THREE.Color(0x18181c);
+        look.beard = look.freckles = look.lips = false;
+        look.stubble = robber.index % 2 ? 0 : 2;
+        look.age = 0;
       }
       this.incidents.push(inc);
       return;
@@ -630,7 +630,7 @@ export class Emergencies implements GameSystem, CrowdContext {
         } else {
           // A shopkeeper in their apron by the shop; the thief comes out with a sack.
           const shop = off(0, 1.3);
-          inc.victim = this.spawnActor(shop.x, shop.z, { uniform: [0xf4f4f0, 0x2e3a5a, 0x3a2a1c], facing: street });
+          inc.victim = this.spawnActor(shop.x, shop.z, { uniform: [0xf4f4f0, 0x2e3a5a, 0x2b1d14], facing: street });
           const from = off(toward * 1.4, 1.1);
           inc.thief = this.spawnActor(from.x, from.z, { uniform: THIEF, facing: street });
           inc.thief.hidden = true; // inside the shop until the robbery

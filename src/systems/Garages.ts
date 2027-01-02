@@ -1,8 +1,9 @@
+import * as THREE from 'three';
 import { CITY, LANDMARK_BLOCKS } from '../config/city';
 import { SITES } from '../config/sites';
 import type { Engine, GameSystem } from '../core/Engine';
 import { Random } from '../core/Random';
-import { randomLook } from '../entities/npc/CrowdPlanner';
+import { inUniform, randomLook } from '../entities/npc/CrowdPlanner';
 import { NpcRenderer } from '../entities/npc/NpcRenderer';
 import { type CrowdContext, type Hazard, Pedestrian } from '../entities/npc/Pedestrian';
 import { SpeechBubbles } from '../entities/npc/SpeechBubbles';
@@ -62,11 +63,10 @@ export class Garages implements GameSystem, CrowdContext {
       const crew = home.map((h) => {
         const look = randomLook(this.rng);
         for (let i = 0; i < 10 && look.scale < 0.85; i++) Object.assign(look, randomLook(this.rng));
-        look.top.setHex(MECHANIC[0]);
-        look.bottom.setHex(MECHANIC[1]);
+        inUniform(look, MECHANIC[0], MECHANIC[1]);
         if (this.rng.chance(0.5)) {
           look.hairStyle = 6;
-          look.hair.setHex(MECHANIC[2]);
+          look.accent = new THREE.Color(MECHANIC[2]);
         }
         const p = new Pedestrian(this.ids++, look, 1.4);
         p.pos.set(h.x, TOP, h.z);

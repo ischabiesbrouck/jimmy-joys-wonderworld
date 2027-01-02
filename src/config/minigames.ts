@@ -17,7 +17,7 @@ export interface GameDef {
   /** Counted in seconds, and then less is better; otherwise points. */
   timed: boolean;
   /** Clothes and hair of whoever runs it. */
-  look: { skin: number; top: number; bottom: number; hair: number; hairStyle: number };
+  look: { skin: number; top: number; bottom: number; hair: number; hairStyle: number; print?: number; accent?: number; jacket?: number; beard?: boolean; stubble?: number; age?: number; lips?: boolean; freckles?: boolean };
 }
 
 /** The games field south of the paddock: a lawn with a path along its north side. */
@@ -71,16 +71,16 @@ export const RINGS: ReadonlyArray<readonly [number, number, number]> = [
 ];
 
 export const MINIGAMES: readonly GameDef[] = [
-  { id: 'coins', name: 'gameCoins', how: 'gameCoinsHow', emoji: '🪙', x: 341, z: 968, facing: Math.PI, stars: [14, 24, 34], timed: false, look: { skin: 0xc68642, top: 0xe0a72c, bottom: 0x3b4a5a, hair: 0x2a1a12, hairStyle: 2 } },
-  { id: 'balloons', name: 'gameBalloons', how: 'gameBalloonsHow', emoji: '🎈', x: 414, z: 968, facing: Math.PI, stars: [10, 18, 26], timed: false, look: { skin: 0xf1c9a5, top: 0xc4342c, bottom: 0x2a2d33, hair: 0xb8742a, hairStyle: 1 } },
-  { id: 'fruit', name: 'gameFruit', how: 'gameFruitHow', emoji: '🍎', x: 477, z: 968, facing: Math.PI, stars: [12, 20, 28], timed: false, look: { skin: 0xe0ac69, top: 0x3c7a4b, bottom: 0x6d4a33, hair: 0x8a8580, hairStyle: 0 } },
-  { id: 'penalty', name: 'gamePenalty', how: 'gamePenaltyHow', emoji: '⚽', x: 538, z: 968, facing: Math.PI, stars: [2, 3, 4], timed: false, look: { skin: 0x8d5524, top: 0xf0eee8, bottom: 0x2c62a8, hair: 0x1d1512, hairStyle: 0 } },
-  { id: 'parkour', name: 'gameParkour', how: 'gameParkourHow', emoji: '🧗', x: 584, z: 976, facing: Math.PI, stars: [75, 50, 34], timed: true, look: { skin: 0xf1c9a5, top: 0x6b4a8a, bottom: 0x2a2d33, hair: 0x5a3825, hairStyle: 3 } },
-  { id: 'rings', name: 'gameRings', how: 'gameRingsHow', emoji: '🚀', x: 711, z: 972, facing: Math.PI, stars: [80, 55, 42], timed: true, look: { skin: 0xc68642, top: 0x2c62a8, bottom: 0xd9d5cc, hair: 0x1d1512, hairStyle: 1 } },
-  { id: 'cones', name: 'gameCones', how: 'gameConesHow', emoji: '🚗', x: 400, z: 959, facing: Math.PI, stars: [55, 42, 34], timed: true, look: { skin: 0xe0ac69, top: 0xb5431f, bottom: 0x3b4a5a, hair: 0x2a1a12, hairStyle: 0 } },
-  { id: 'sled', name: 'gameSled', how: 'gameSledHow', emoji: '🛷', x: 59, z: -2997, facing: 0.8, stars: [52, 42, 36], timed: true, look: { skin: 0xf1c9a5, top: 0xc4342c, bottom: 0x23506b, hair: 0xe0b45a, hairStyle: 1 } },
-  { id: 'bells', name: 'gameBells', how: 'gameBellsHow', emoji: '🔔', x: -22, z: -2585, facing: 0.6, stars: [4, 6, 9], timed: false, look: { skin: 0xe0ac69, top: 0x23506b, bottom: 0x3a2f28, hair: 0xd8d4cc, hairStyle: 0 } },
-  { id: 'memory', name: 'gameMemory', how: 'gameMemoryHow', emoji: '🃏', x: -64, z: -129, facing: 0, stars: [24, 18, 14], timed: false, look: { skin: 0x8d5524, top: 0x3c7a4b, bottom: 0x4d4238, hair: 0x1d1512, hairStyle: 3 } },
+  { id: 'coins', name: 'gameCoins', how: 'gameCoinsHow', emoji: '🪙', x: 341, z: 968, facing: Math.PI, stars: [14, 24, 34], timed: false, look: { skin: 0xc68642, top: 0xe0a72c, bottom: 0x3b4a5a, hair: 0x2a1a12, hairStyle: 2, print: 1, accent: 0xf0ebdf, lips: true } },
+  { id: 'balloons', name: 'gameBalloons', how: 'gameBalloonsHow', emoji: '🎈', x: 414, z: 968, facing: Math.PI, stars: [10, 18, 26], timed: false, look: { skin: 0xf1c9a5, top: 0xc4342c, bottom: 0x2a2d33, hair: 0xb8742a, hairStyle: 1, print: 4, accent: 0xf0ebdf, freckles: true } },
+  { id: 'fruit', name: 'gameFruit', how: 'gameFruitHow', emoji: '🍎', x: 477, z: 968, facing: Math.PI, stars: [12, 20, 28], timed: false, look: { skin: 0xe0ac69, top: 0x3c7a4b, bottom: 0x6d4a33, hair: 0x8a8580, hairStyle: 5, print: 3, accent: 0xf0ebdf, beard: true, age: 2 } },
+  { id: 'penalty', name: 'gamePenalty', how: 'gamePenaltyHow', emoji: '⚽', x: 538, z: 968, facing: Math.PI, stars: [2, 3, 4], timed: false, look: { skin: 0x8d5524, top: 0xf0eee8, bottom: 0x2c62a8, hair: 0x1d1512, hairStyle: 4, print: 2, accent: 0x2c62a8, stubble: 2 } },
+  { id: 'parkour', name: 'gameParkour', how: 'gameParkourHow', emoji: '🧗', x: 584, z: 976, facing: Math.PI, stars: [75, 50, 34], timed: true, look: { skin: 0xf1c9a5, top: 0x6b4a8a, bottom: 0x2a2d33, hair: 0x5a3825, hairStyle: 3, print: 6, accent: 0xe3a72f } },
+  { id: 'rings', name: 'gameRings', how: 'gameRingsHow', emoji: '🚀', x: 711, z: 972, facing: Math.PI, stars: [80, 55, 42], timed: true, look: { skin: 0xc68642, top: 0x2c62a8, bottom: 0xd9d5cc, hair: 0x1d1512, hairStyle: 1, print: 8, accent: 0xf0ebdf, lips: true } },
+  { id: 'cones', name: 'gameCones', how: 'gameConesHow', emoji: '🚗', x: 400, z: 959, facing: Math.PI, stars: [55, 42, 34], timed: true, look: { skin: 0xe0ac69, top: 0xb5431f, bottom: 0x3b4a5a, hair: 0x2a1a12, hairStyle: 8, print: 7, stubble: 3 } },
+  { id: 'sled', name: 'gameSled', how: 'gameSledHow', emoji: '🛷', x: 59, z: -2997, facing: 0.8, stars: [52, 42, 36], timed: true, look: { skin: 0xf1c9a5, top: 0xc4342c, bottom: 0x23506b, hair: 0xe0b45a, hairStyle: 9, print: 1, accent: 0xf0ebdf } },
+  { id: 'bells', name: 'gameBells', how: 'gameBellsHow', emoji: '🔔', x: -22, z: -2585, facing: 0.6, stars: [4, 6, 9], timed: false, look: { skin: 0xe0ac69, top: 0x23506b, bottom: 0x3a2f28, hair: 0xd8d4cc, hairStyle: 5, jacket: 0x3a2f28, beard: true, age: 3 } },
+  { id: 'memory', name: 'gameMemory', how: 'gameMemoryHow', emoji: '🃏', x: -64, z: -129, facing: 0, stars: [24, 18, 14], timed: false, look: { skin: 0x8d5524, top: 0x3c7a4b, bottom: 0x4d4238, hair: 0x1d1512, hairStyle: 3, print: 7, lips: true } },
 ];
 
 /** Stars for a score (the memory game counts turns, so there less is better as well). */

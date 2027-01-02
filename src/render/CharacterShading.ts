@@ -34,6 +34,11 @@ varying vec3 vCharLocal;
 varying float vCharFabric;
 float charScatterAmt = 0.0;
 float charRimAmt = 0.0;
+/** Set by whoever paints more onto the surface: a relief (m), and how much smoother it is there. */
+float charExtra = 0.0;
+float charShine = 0.0;
+float charStrands = 0.0;
+float charStrandShift = 0.0;
 
 float charHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 
@@ -77,6 +82,26 @@ float charFabricHeight(vec3 p, float f, out float cycles) {
   return 0.5 + 0.5 * (charHash(q) - 0.5);
 }
 
+float charNoise(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(charHash(i), charHash(i + vec3(1, 0, 0)), f.x), mix(charHash(i + vec3(0, 1, 0)), charHash(i + vec3(1, 1, 0)), f.x), f.y),
+    mix(mix(charHash(i + vec3(0, 0, 1)), charHash(i + vec3(1, 0, 1)), f.x), mix(charHash(i + vec3(0, 1, 1)), charHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+
+/** Colour is never quite even: locks of hair differ, denim is worn, cloth takes dye in patches. */
+vec3 charTone(vec3 p, float f) {
+  if (f > 4.5 && f < 5.5) {
+    vec2 n = normalize(p.xz + 1e-5);
+    float locks = charNoise(vec3(n * 9.0, p.y * 7.0)) * 0.6 + charNoise(vec3(n * 24.0, p.y * 9.0)) * 0.4;
+    return mix(vec3(0.7, 0.66, 0.64), vec3(1.24, 1.2, 1.14), locks);
+  }
+  if (f > 2.5 && f < 3.5) return vec3(0.9 + 0.2 * charNoise(p * 42.0)) + vec3(0.05, 0.05, 0.03) * charNoise(p * 300.0);
+  if (f > 1.5 && f < 4.5) return vec3(0.95 + 0.1 * charNoise(p * 30.0));
+  if (f > 5.5) return vec3(0.92 + 0.14 * charNoise(p * 55.0));
+  return vec3(1.0);
+}
+
 vec3 charBump(vec3 n, float h) {
   vec3 sx = dFdx(-vViewPosition);
   vec3 sy = dFdy(-vViewPosition);
@@ -96,22 +121,49 @@ const SCATTER = /* glsl */ `{
     float wrapL = saturate( ( ndlRaw + 0.6 ) / 1.6 );
     vec3 scatter = directLight.color * max( wrapL - saturate( ndlRaw ), 0.0 ) * charScatterAmt * vec3( 0.95, 0.45, 0.32 );
     reflectedLight.directDiffuse += ( irradiance + scatter ) * BRDF_Lambert( material.diffuseColor );
+    // Hair shines in bands across the strands: one white at the surface, one in the hair's own colour deeper down.
+    if ( charStrands > 0.0 ) {
+      vec3 upV = ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz;
+      vec3 strand = normalize( upV - geometryNormal * dot( upV, geometryNormal ) + 1e-4 );
+      vec3 halfV = normalize( directLight.direction + geometryViewDir );
+      float t1 = dot( normalize( strand + geometryNormal * ( charStrandShift - 0.12 ) ), halfV );
+      float t2 = dot( normalize( strand + geometryNormal * ( charStrandShift + 0.14 ) ), halfV );
+      float lit = smoothstep( -0.1, 0.4, ndlRaw ) * smoothstep( 0.0, 0.45, dot( geometryNormal, geometryViewDir ) );
+      reflectedLight.directSpecular += directLight.color * charStrands * lit * ( 0.05 * pow( max( 0.0, 1.0 - t1 * t1 ), 60.0 ) + 0.5 * material.diffuseColor * pow( max( 0.0, 1.0 - t2 * t2 ), 22.0 ) );
+    }
   }`;
 const LIGHTS_PARS = THREE.ShaderChunk.lights_physical_pars_fragment.replace(DIFFUSE_LINE, SCATTER);
 if (LIGHTS_PARS === THREE.ShaderChunk.lights_physical_pars_fragment) console.warn('CharacterShading: lighting hook not found (three.js changed?)');
 
 /**
  * Patch a standard material's shader for character shading.
+ * @param folds read the `aFold` attribute (depth, place along, angle round) and crease the cloth there; shapes without it stay smooth
  * @param fabricExpr GLSL float expression for the fabric kind, evaluated in the vertex shader
  *   (may use `position` and any attributes the caller declares in `vertexDecl`).
  */
-export function patchCharacterShader(shader: { vertexShader: string; fragmentShader: string }, fabricExpr: string, vertexDecl = ''): void {
+export function patchCharacterShader(shader: { vertexShader: string; fragmentShader: string }, fabricExpr: string, vertexDecl = '', folds = false): void {
+  if (folds) {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec3 aFold;\nvarying vec3 vCharFold;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCharFold = aFold;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vCharFold;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      {
+        // Folds: how deep, how far along the sleeve (m) and the angle round it.
+        float fa = vCharFold.z;
+        float fold = 0.6 * sin(vCharFold.y * 88.0 + 2.2 * sin(fa * 2.0 + 0.7) + 1.3 * sin(vCharFold.y * 29.0 + fa)) + 0.4 * sin(vCharFold.y * 53.0 - 2.4 * sin(fa) + 4.0);
+        charExtra += 0.0032 * vCharFold.x * fold;
+        diffuseColor.rgb *= 1.0 + 0.11 * vCharFold.x * fold;
+      }`);
+  }
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', `#include <common>\nvarying vec3 vCharLocal;\nvarying float vCharFabric;\n${vertexDecl}`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCharLocal = position;\nvCharFabric = ${fabricExpr};`);
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', `#include <common>\n${COMMON_FRAG}`)
     .replace('#include <lights_physical_pars_fragment>', LIGHTS_PARS)
+    .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= charTone(vCharLocal, floor(vCharFabric + 0.5));')
     .replace(
       '#include <normal_fragment_maps>',
       /* glsl */ `#include <normal_fragment_maps>
@@ -125,6 +177,12 @@ export function patchCharacterShader(shader: { vertexShader: string; fragmentSha
         float fade = f > 1.5 ? 1.0 - smoothstep(0.12, 0.3, cycles) : 0.0;
         float depth = f == 5.0 ? 0.0012 : f == 6.0 ? 0.00025 : 0.0006;
         if (fade > 0.0) normal = charBump(normal, (h - 0.5) * depth * fade);
+        normal = charBump(normal, charExtra);
+        if (f == 5.0) {
+          charStrands = 1.0;
+          charStrandShift = (h - 0.5) * 0.22 * fade + 0.16 * (charNoise(vec3(normalize(vCharLocal.xz + 1e-5) * 14.0, vCharLocal.y * 5.0)) - 0.5);
+        }
+        roughnessFactor = clamp(roughnessFactor - charShine, 0.05, 1.0);
         // Threads catch the light a little differently from the gaps between them.
         roughnessFactor = clamp(roughnessFactor + (h - 0.5) * 0.12 * fade, 0.04, 1.0);
       }`,
@@ -136,7 +194,9 @@ export function patchCharacterShader(shader: { vertexShader: string; fragmentSha
       {
         // A soft rim of sky light on the silhouette.
         float fres = pow(1.0 - saturate(dot(normal, geometryViewDir)), 3.0);
-        reflectedLight.indirectSpecular += hemisphereLights[0].skyColor * fres * 0.32 * charRimAmt;
+        // (Undersides see the ground, not the sky.)
+        float skyward = smoothstep(-0.75, 0.25, dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)));
+        reflectedLight.indirectSpecular += hemisphereLights[0].skyColor * fres * 0.24 * charRimAmt * skyward;
       }
       #endif`,
     );
@@ -163,7 +223,7 @@ export function characterMaterial(color: number, fabric: FabricKind, options: Ch
     emissive: options.emissive ?? 0x000000,
     emissiveIntensity: options.emissiveIntensity ?? 1,
   });
-  material.onBeforeCompile = (shader) => patchCharacterShader(shader, `${fabric}.0`);
+  material.onBeforeCompile = (shader) => patchCharacterShader(shader, `${fabric}.0`, '', true);
   material.customProgramCacheKey = () => `character-${fabric}`;
   cache.set(key, material);
   return material;

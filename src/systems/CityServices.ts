@@ -3,7 +3,7 @@ import type { AssetRegistry } from '../core/AssetRegistry';
 import type { Engine, GameSystem } from '../core/Engine';
 import { dampAngle, dampFactor, wrapAngle } from '../core/MathUtils';
 import { Random } from '../core/Random';
-import { randomLook } from '../entities/npc/CrowdPlanner';
+import { inUniform, randomLook } from '../entities/npc/CrowdPlanner';
 import { NpcRenderer } from '../entities/npc/NpcRenderer';
 import { type CrowdContext, type Hazard, Pedestrian } from '../entities/npc/Pedestrian';
 import { walkY } from '../entities/npc/SidewalkNav';
@@ -225,10 +225,7 @@ export class CityServices implements GameSystem, CrowdContext {
   private worker(x: number, z: number): Pedestrian {
     let look = randomLook(this.rng);
     for (let i = 0; i < 10 && look.scale < 0.85; i++) look = randomLook(this.rng);
-    look.top.setHex(HIVIS[0]);
-    look.bottom.setHex(HIVIS[1]);
-    look.hairStyle = 6;
-    look.hair.setHex(HIVIS[2]);
+    inUniform(look, ...HIVIS);
     const p = new Pedestrian(this.ids++, look, 1.35);
     p.pos.set(x, this.groundY(x, z), z);
     p.state = 'look';

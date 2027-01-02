@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { I18n } from '../core/I18n';
 import type { Random } from '../core/Random';
-import { randomLook } from '../entities/npc/CrowdPlanner';
+import { inUniform, plainClothes, randomLook } from '../entities/npc/CrowdPlanner';
 import { CrowdSocial } from '../entities/npc/CrowdSocial';
 import { NpcRenderer } from '../entities/npc/NpcRenderer';
 import { type CrowdContext, type Hazard, Pedestrian } from '../entities/npc/Pedestrian';
@@ -72,18 +72,17 @@ export class InteriorPeople implements CrowdContext {
       const look = randomLook(rng);
       for (let i = 0; i < 8 && look.scale < 0.8; i++) Object.assign(look, randomLook(rng));
       const uniform = spot.uniform ?? content.uniform;
-      if (uniform) {
-        look.top.setHex(uniform[0]);
-        look.bottom.setHex(uniform[1]);
-      }
+      if (uniform) inUniform(look, uniform[0], uniform[1]);
       if (spot.priest) {
+        plainClothes(look);
+        look.lips = false;
         look.top.setHex(0x17171b);
         look.bottom.setHex(0x17171b);
         look.shoes.setHex(0x111111);
         look.robe = true;
         look.collar = true;
         look.skirt = false;
-        if (look.hairStyle === 6 || look.hairStyle === 1 || look.hairStyle === 2) look.hairStyle = 0;
+        if (![0, 4, 5, 8].includes(look.hairStyle ?? 0)) look.hairStyle = 0;
       }
       this.add(id++, look, spot, true);
     }

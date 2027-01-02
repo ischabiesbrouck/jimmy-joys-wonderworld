@@ -4,7 +4,7 @@ import { CITY } from '../config/city';
 import { AIRPORT } from '../config/sites';
 import type { Engine, GameSystem } from '../core/Engine';
 import { Random } from '../core/Random';
-import { randomLook } from '../entities/npc/CrowdPlanner';
+import { inUniform, randomLook } from '../entities/npc/CrowdPlanner';
 import { NpcRenderer } from '../entities/npc/NpcRenderer';
 import { type CrowdContext, type Hazard, Pedestrian } from '../entities/npc/Pedestrian';
 import { SpeechBubbles } from '../entities/npc/SpeechBubbles';
@@ -303,9 +303,7 @@ export class AirportLife implements GameSystem, CrowdContext {
   private addWorker(role: Role, top: number, bottom: number, hat: number, home: Task[], lines: string[], cart = false): void {
     const look = randomLook(this.rng);
     for (let i = 0; i < 12 && look.scale < 0.85; i++) Object.assign(look, randomLook(this.rng));
-    look.top.setHex(top);
-    look.bottom.setHex(bottom);
-    look.hair.setHex(hat);
+    inUniform(look, top, bottom, hat);
     const p = new Pedestrian(this.workers.length + 1, look, role === 'marshaller' ? 1.6 : 1.25);
     const start = home[0] ?? { x: CENTER.x, z: CENTER.y, facing: 0, time: 5 };
     p.pos.set(start.x + this.rng.range(-2, 2), G, start.z + this.rng.range(-2, 2));

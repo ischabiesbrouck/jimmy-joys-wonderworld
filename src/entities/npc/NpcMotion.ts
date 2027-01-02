@@ -127,8 +127,10 @@ export class NpcMotion {
 
     // Arms hang a little free of the body.
     const free = Math.max(0, (look.build ?? 1) - 0.95) * 0.25 * (1 - seated) * (1 - clap);
-    this.pre(J.armL, 0, 0, free);
-    this.pre(J.armR, 0, 0, -free);
+    // (The captured actor holds the arms wide; townspeople let them hang.)
+    const hang = free - 0.17 * (1 - seated) * (1 - clap) * (1 - dance) * (1 - pose.talk * 0.6);
+    this.pre(J.armL, 0, 0, hang);
+    this.pre(J.armR, 0, 0, -hang);
     // The captured idles stand with the feet wide apart; townspeople stand more relaxed.
     const narrow = 0.13 * (1 - Math.min(1, stride)) * (1 - seated) * (1 - dance);
     if (lib && narrow > 0) {

@@ -487,6 +487,11 @@ export class Community implements GameSystem, CrowdContext {
       build: elder ? 1.05 : 1,
       skirt: def.id === 'truus' || def.id === 'maria',
       glasses: elder,
+      // Each with their own print, always the same.
+      print: (kid ? [5, 1, 6, 2] : elder ? [3, 7, 0] : [7, 1, 3, 0, 4])[k % (kid ? 4 : elder ? 3 : 5)],
+      accent: new THREE.Color([0xf0ebdf, 0x24324f, 0xe3a72f, 0x2c6e63][k % 4]),
+      age: elder ? 2 + (k % 2) : 0,
+      freckles: kid && k % 2 === 0,
     };
   }
 
@@ -1849,6 +1854,8 @@ export class Community implements GameSystem, CrowdContext {
       build: 1,
       skirt: false,
       glasses: false,
+      accent: new THREE.Color(0x18181c),
+      stubble: index % 2 ? 0 : 2,
     };
   }
 

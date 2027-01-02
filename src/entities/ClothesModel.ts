@@ -5,7 +5,8 @@ import { Fabric, type FabricKind, characterMaterial } from '../render/CharacterS
 import { SurfaceBuilder } from '../render/SurfaceBuilder';
 import { DEFAULT_LOOK, JIMMY_TORSO, jimmyHead } from './AvatarFactory';
 import type { FigureId } from './AvatarFigures';
-import { LimbSkinner, TorsoShape, addBackpack, addShoe, avatarBones, leather, mesh, ownMaterial, profile, skinCoat, skinnedTube, strapGeometry, sweep } from './AvatarParts';
+import { rod } from './BodyShapes';
+import { LimbSkinner, TorsoShape, addBackpack, addCollar, addHand, addPlainShoe, addShoe, avatarBones, cuffGeometry, leather, mesh, ownMaterial, profile, seatGeometry, skinCoat, skinnedTube, strapGeometry, sweep, HIP, hipShift } from './AvatarParts';
 import { JOY_SKIN, JOY_TORSO, addJacket, joyHead } from './JoyModel';
 import { type Dress, type OutfitId, type Print, WARDROBE } from './Wardrobe';
 
@@ -16,8 +17,8 @@ const SHIRT = 0.545;
 
 /** What differs between the two bodies. (Looked up when dressing: the head models live next to the figures' own clothes.) */
 const bodies = () => ({
-  explorer: { torso: JIMMY_TORSO, shoulder: 0.235, skin: DEFAULT_LOOK.skin, arm: 1, leg: 1, hat: 0.243, head: jimmyHead, number: '9' },
-  joy: { torso: JOY_TORSO, shoulder: 0.222, skin: JOY_SKIN, arm: 0.95, leg: 0.93, hat: 0.262, head: joyHead, number: '10' },
+  explorer: { torso: JIMMY_TORSO, shoulder: 0.235, skin: DEFAULT_LOOK.skin, arm: 1, leg: 1, hat: 0.243, number: '9' },
+  joy: { torso: JOY_TORSO, shoulder: 0.222, skin: JOY_SKIN, arm: 0.95, leg: 0.93, hat: 0.262, number: '10' },
 } as const);
 type Body = ReturnType<typeof bodies>[FigureId];
 
@@ -153,7 +154,8 @@ function sheet(shape: TorsoShape, top: number, hem: number, half: (y: number) =>
   const b = new SurfaceBuilder();
   const round = half(0) >= Math.PI;
   const yAt = (r: number): number => lerp(top, hem, r);
-  b.grid(26, 56, false, (r, c, out, k) => {
+  const COLS = folds > 0.03 ? 110 : 56;
+  b.grid(26, COLS, false, (r, c, out, k) => {
     const y = yAt(r);
     const h = half(y);
     const a = mid + lerp(-h, h, c);
@@ -168,8 +170,8 @@ function sheet(shape: TorsoShape, top: number, hem: number, half: (y: number) =>
   if (round) {
     const n = g.getAttribute('normal');
     for (let r = 0; r <= 26; r++) {
-      const i = r * 57;
-      const j = i + 56;
+      const i = r * (COLS + 1);
+      const j = i + COLS;
       const v = new THREE.Vector3(n.getX(i) + n.getX(j), n.getY(i) + n.getY(j), n.getZ(i) + n.getZ(j)).normalize();
       n.setXYZ(i, v.x, v.y, v.z);
       n.setXYZ(j, v.x, v.y, v.z);
@@ -178,14 +180,15 @@ function sheet(shape: TorsoShape, top: number, hem: number, half: (y: number) =>
   return g;
 }
 
-/** A closed band lying round the body (a belt, a bag's strap); `y` may change on the way round. */
-function girdle(shape: TorsoShape, y: (az: number) => number, width: number, thick: number, lift: number): THREE.BufferGeometry {
+/** A closed band lying round the body (a belt, a bag's strap); `y` may change on the way round, `folds` as in the sheet it lies on. */
+function girdle(shape: TorsoShape, y: (az: number) => number, width: number, thick: number, lift: number, folds = 0): THREE.BufferGeometry {
   const path: THREE.Vector3[] = [];
   const normals: THREE.Vector3[] = [];
-  for (let i = 0; i <= 48; i++) {
-    const az = (i / 48) * Math.PI * 2;
+  const n = folds > 0 ? 140 : 48;
+  for (let i = 0; i <= n; i++) {
+    const az = (i / n) * Math.PI * 2;
     const h = y(az);
-    const R = shape.r(h) + lift;
+    const R = shape.r(h) * (1 + folds * Math.sin(az * 10) * smoothstep(-h, -0.1, 0.12)) + lift;
     path.push(new THREE.Vector3(Math.sin(az) * R, h, Math.cos(az) * R * shape.depth));
     normals.push(new THREE.Vector3(Math.sin(az) * shape.depth, h > 0.45 ? 0.6 : 0, Math.cos(az)).normalize());
   }
@@ -207,8 +210,24 @@ function addHat(head: THREE.Object3D, r: number, hat: NonNullable<Dress['hat']>)
   const turned = (pts: ReadonlyArray<readonly [number, number]>, m: THREE.Material): THREE.Mesh => mesh(new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 48), m);
   switch (hat.kind) {
     case 'beanie': {
-      g.add(mesh(new THREE.SphereGeometry(r, 40, 20, 0, Math.PI * 2, 0, Math.PI * 0.47).scale(1, 1.1, 1), cloth(hat.color, Fabric.Knit)));
-      g.add(ring(r * 0.985, 0.021, 0.045, cloth(hat.trim, Fabric.Knit), 1.75));
+      // Knitted in ribs that run together at the top, with a thick turned-up edge.
+      const ribs = 26;
+      const knit = new SurfaceBuilder();
+      knit.grid(18, ribs * 6, true, (t, c, out) => {
+        const a = c * Math.PI * 2;
+        const pol = 0.001 + t * Math.PI * 0.47;
+        const R = r * (1 + 0.016 * Math.abs(Math.sin((a * ribs) / 2)) * smoothstep(t, 0.08, 0.3));
+        out.set(Math.sin(pol) * Math.sin(a) * R, Math.cos(pol) * R * 1.1, Math.sin(pol) * Math.cos(a) * R);
+      });
+      g.add(mesh(knit.build(), cloth(hat.color, Fabric.Knit)));
+      const edge = new SurfaceBuilder();
+      edge.grid(14, ribs * 6, true, (t, c, out) => {
+        const a = c * Math.PI * 2;
+        const q = t * Math.PI * 2;
+        const R = r * 0.985 + 0.02 * Math.sin(q) * (1 + 0.28 * Math.abs(Math.sin((a * ribs) / 2)));
+        out.set(Math.sin(a) * R, 0.045 + 0.037 * Math.cos(q), Math.cos(a) * R);
+      });
+      g.add(mesh(edge.build(), cloth(hat.trim, Fabric.Knit)));
       // The pompom: a ball of wool ends.
       const wool = cloth(hat.trim, Fabric.Knit, 0.95);
       const pom = new THREE.SphereGeometry(0.058, 18, 14);
@@ -227,11 +246,16 @@ function addHat(head: THREE.Object3D, r: number, hat: NonNullable<Dress['hat']>)
       g.add(ring(r * 0.985, 0.008, 0.04, cloth(hat.trim), 1.6));
       // The peak: a curved tongue at the front.
       const b = new SurfaceBuilder();
-      b.grid(8, 24, false, (t, c, out) => {
-        const a = lerp(-0.95, 0.95, c);
-        const reach = r * 0.97 + t * 0.125 * Math.cos((a / 0.95) * 1.35);
-        out.set(Math.sin(a) * reach, 0.045 - 0.035 * t - 0.035 * (a / 0.95) ** 2, Math.cos(a) * reach);
+      b.grid(20, 32, false, (row, c, out) => {
+        // Out along the top and back along the underside.
+        const t = row < 0.5 ? row * 2 : 2 - row * 2;
+        const q = lerp(-1, 1, c);
+        const a = q * 0.98;
+        const long = 0.15 * Math.sqrt(Math.max(0, 1 - q ** 4));
+        const reach = r * 0.985 + t * long;
+        out.set(Math.sin(a) * reach, 0.046 - 0.3 * t * long - 0.05 * t * q * q - (row > 0.5 ? 0.006 : 0), Math.cos(a) * reach);
       });
+      g.rotation.x = -0.2;
       const peak = b.build();
       const both = characterMaterial(hat.trim, Fabric.Cotton, { roughness: 0.8 }).clone();
       both.side = THREE.DoubleSide;
@@ -258,12 +282,12 @@ function addHat(head: THREE.Object3D, r: number, hat: NonNullable<Dress['hat']>)
       // A sou'wester: a round crown and a brim that is long at the back.
       const b = new SurfaceBuilder();
       const pts: Array<[number, number]> = [[0.0005, r * 1.03], [r * 0.45, r * 0.95], [r * 0.8, r * 0.7], [r * 0.98, r * 0.32], [r * 1.01, 0.05], [r * 1.12, 0.03], [r * 1.32, 0]];
-      b.grid(pts.length - 1, 48, true, (t, c, out) => {
-        const i = Math.round(t * (pts.length - 1));
-        const [R, y] = pts[i]!;
+      const outline = new THREE.SplineCurve(pts.map(([x, y]) => new THREE.Vector2(x, y)));
+      b.grid(30, 64, true, (t, c, out) => {
+        const { x: R, y } = outline.getPoint(t);
         const a = c * Math.PI * 2;
         const back = Math.max(0, -Math.cos(a));
-        const brim = i === pts.length - 1 ? 1 : i === pts.length - 2 ? 0.4 : 0;
+        const brim = smoothstep(t, 0.68, 1);
         const reach = R + brim * back * 0.05;
         out.set(Math.sin(a) * reach, y - brim * back * 0.07, Math.cos(a) * reach);
       });
@@ -295,18 +319,19 @@ function addHat(head: THREE.Object3D, r: number, hat: NonNullable<Dress['hat']>)
 function addFootwear(ankle: THREE.Object3D, kind: 'boot' | 'sandal' | 'smart', color: number, skin: THREE.Material): void {
   const dark = characterMaterial(0x2b2622, Fabric.Leather, { roughness: 0.8 });
   if (kind === 'sandal') {
-    ankle.add(mesh(new RoundedBoxGeometry(0.105, 0.07, 0.215, 3, 0.032), skin, 0, -0.018, 0.03));
-    ankle.add(mesh(new RoundedBoxGeometry(0.135, 0.026, 0.255, 2, 0.012), leather(color, 0.7), 0, -0.061, 0.035));
-    for (const [z, w] of [[0.085, 0.045], [0.02, 0.034]] as const) ankle.add(mesh(new RoundedBoxGeometry(0.118, 0.078, w, 3, 0.012), leather(color, 0.6), 0, -0.017, z));
+    // A bare foot, smaller than the sole it stands on.
+    const foot = new THREE.Group();
+    foot.scale.set(0.84, 0.94, 0.92);
+    foot.position.set(0, -0.002, 0.003);
+    addPlainShoe(foot, skin, leather(color, 0.7));
+    ankle.add(foot);
+    addPlainShoe(ankle, null, leather(color, 0.7));
+    for (const [z, y, r] of [[0.098, -0.008, 0.013], [0.072, 0.0, 0.013], [0.022, 0.024, 0.011]] as const) ankle.add(mesh(rod([new THREE.Vector3(-0.06, -0.052, z - 0.006), new THREE.Vector3(-0.047, -0.02 + y * 0.4, z), new THREE.Vector3(0, y + 0.004, z), new THREE.Vector3(0.047, -0.02 + y * 0.4, z), new THREE.Vector3(0.06, -0.052, z - 0.006)], [r, r, r, r, r], 10, 18), leather(color, 0.6)));
     ankle.add(mesh(new THREE.TorusGeometry(0.05, 0.008, 8, 22).rotateX(Math.PI / 2), leather(color, 0.6), 0, 0.022, -0.002));
     return;
   }
   const upper = leather(color, kind === 'smart' ? 0.28 : 0.42);
-  ankle.add(mesh(new RoundedBoxGeometry(0.138, 0.085, 0.235, 4, 0.04), upper, 0, -0.01, 0.033));
-  ankle.add(mesh(new THREE.SphereGeometry(0.07, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, kind === 'smart' ? 0.68 : 0.92, 1.1), upper, 0, -0.035, 0.115));
-  ankle.add(mesh(new RoundedBoxGeometry(0.142, 0.026, 0.262, 2, 0.012), dark, 0, -0.062, 0.043));
-  ankle.add(mesh(new RoundedBoxGeometry(0.12, 0.03, 0.08, 2, 0.01), dark, 0, -0.05, -0.052));
-  if (kind === 'smart') for (let k = 0; k < 2; k++) ankle.add(mesh(new THREE.CapsuleGeometry(0.004, 0.045, 3, 6).rotateZ(Math.PI / 2), dark, 0, 0.031 - k * 0.007, 0.045 + k * 0.024));
+  addPlainShoe(ankle, upper, dark, dark);
 }
 
 // ---- the whole figure --------------------------------------------------------------------------
@@ -321,7 +346,7 @@ export function buildDressed(a: AssetRegistry, figure: FigureId, outfit: Exclude
   const { body, torso, head } = bones;
   const skin = characterMaterial(B.skin, Fabric.Skin, { roughness: 0.55 });
   const steel = a.material(0xc9ced4, { roughness: 0.3, metalness: 0.8 });
-  const cloth = (color: number, fabric: FabricKind = Fabric.Cotton, roughness = 0.85): THREE.Material => characterMaterial(color, fabric, { roughness });
+  const cloth = (color: number, fabric: FabricKind = Fabric.Cotton, roughness = 0.85): THREE.MeshStandardMaterial => characterMaterial(color, fabric, { roughness });
 
   // Cloth: plain, knitted or printed.
   const s = d.shirt;
@@ -343,20 +368,17 @@ export function buildDressed(a: AssetRegistry, figure: FigureId, outfit: Exclude
   if (d.blazer) torso.add(mesh(new THREE.SphereGeometry(0.05, 12, 8).scale(1.4, 0.4, 0.6), cloth(top), 0, 0.46, -0.06));
   const under = d.coat ? cloth(d.coat.color, coatFabric, coatRough) : shirt;
   torso.add(mesh(wrapUv(B.torso.geometry(40)), under));
-  body.add(mesh(new THREE.SphereGeometry(0.17, 24, 12).scale(B.torso.r(0.05) / 0.19, 0.34, 0.62), d.legs.cut === 'bare' ? cloth(top) : cloth(d.legs.color, legFabric), 0, 0.005, 0));
-  if (long && !d.coat) torso.add(mesh(new THREE.CylinderGeometry(B.torso.r(0.05) + 0.002, B.torso.r(0.03) + 0.004, 0.065, 36).scale(1, 1, 0.64), cloth(d.legs.color, legFabric), 0, 0.03, 0));
-  if (s.collar !== undefined) torso.add(mesh(new THREE.TorusGeometry(0.078, 0.02, 10, 28).rotateX(Math.PI / 2).scale(1, 0.95, 1), cloth(s.collar), 0, 0.505, 0));
+  body.add(mesh(seatGeometry(B.torso.r(0.05) / 0.19), d.legs.cut === 'bare' ? cloth(top) : cloth(d.legs.color, legFabric)));
+  if (long && !d.coat) torso.add(mesh(new THREE.CylinderGeometry(B.torso.r(0.05) + 0.006, B.torso.r(0.05) + 0.006, 0.065, 48).scale(1, 1, 0.645), cloth(d.legs.color, legFabric), 0, 0.03, 0));
+  if (s.collar !== undefined) addCollar(torso, B.torso, cloth(s.collar));
   else if (!d.scarf) torso.add(mesh(new THREE.TorusGeometry(0.072, 0.012, 8, 28).rotateX(Math.PI / 2), under === shirt ? cloth(s.color, shirtFabric) : under, 0, 0.525, 0));
 
   // Hands, or gloves.
   const hand = d.gloves === undefined ? skin : cloth(d.gloves, Fabric.Knit);
-  const g = d.gloves === undefined ? 1 : 1.12;
+  const g = d.gloves === undefined ? 1 : 1.13;
   for (const side of [1, -1] as const) {
     const elbow = side > 0 ? bones.elbowL : bones.elbowR;
-    elbow.add(mesh(new THREE.SphereGeometry(1, 20, 14).scale(0.039 * B.arm * g, 0.056 * g, 0.028 * g), hand, 0, -0.246, 0.004));
-    const thumb = mesh(new THREE.CapsuleGeometry(0.0135 * g, 0.034, 4, 10), hand, -side * 0.029, -0.228, 0.021);
-    thumb.rotation.set(0.45, 0, side * 0.55);
-    elbow.add(thumb);
+    addHand(elbow, side, hand, B.arm * g);
     if (s.sleeves === 'long') elbow.add(mesh(new THREE.TorusGeometry(0.047 * B.arm + (d.coat ? 0.006 : 0), 0.0105, 10, 24).rotateX(Math.PI / 2).scale(1, 1.5, 1), d.gloves === undefined ? cloth(d.blazer ? s.color : top, d.coat ? coatFabric : shirtFabric, d.coat ? coatRough : 0.85) : hand, 0, -0.19, 0));
     else if (s.sleeves === 'short') elbow.add(mesh(new THREE.TorusGeometry(0.063 * B.arm, 0.009, 10, 24).rotateX(Math.PI / 2), cloth(s.collar ?? s.color), 0, 0.0, 0));
   }
@@ -365,7 +387,7 @@ export function buildDressed(a: AssetRegistry, figure: FigureId, outfit: Exclude
     const ankle = bones[`ankle${n}`];
     if (d.shoes.kind === 'sneaker') addShoe(ankle, d.shoes.color);
     else addFootwear(ankle, d.shoes.kind, d.shoes.color, skin);
-    if (long && d.shoes.kind !== 'boot') bones[`knee${n}`].add(mesh(new THREE.CylinderGeometry(0.073 * B.leg, 0.075 * B.leg, 0.032, 18), cloth(d.legs.color, legFabric), 0, -0.196, 0));
+    if (long && d.shoes.kind !== 'boot') bones[`knee${n}`].add(mesh(cuffGeometry(0.071 * B.leg, 0.032), cloth(d.legs.color, legFabric), 0, -0.196, 0));
   }
 
   const limbs = new LimbSkinner(root, bones);
@@ -382,7 +404,7 @@ export function buildDressed(a: AssetRegistry, figure: FigureId, outfit: Exclude
     hang(sheet(outer, 0.54, c.hem, () => Math.PI, Math.PI * 2, dress ? 0.05 : c.shiny ? 0.02 : 0.006, coatTile), coat, c.hem, c.hem < -0.15 ? 0.78 : 0.6);
     // A hem you can see the thickness of.
     const edge = c.hem + 0.004;
-    hang(girdle(outer, () => edge, dress ? 0.012 : 0.02, 0.009, dress ? 0.004 : 0.001), dress ? cloth(c.belt!) : cloth(c.color, coatFabric, coatRough), c.hem, c.hem < -0.15 ? 0.78 : 0.6);
+    hang(girdle(outer, () => edge, dress ? 0.012 : 0.02, 0.009, dress ? 0.003 : 0.001, dress ? 0.05 : c.shiny ? 0.02 : 0.006), dress ? cloth(c.belt!) : cloth(c.color, coatFabric, coatRough), c.hem, c.hem < -0.15 ? 0.78 : 0.6);
     if (c.belt !== undefined) torso.add(mesh(girdle(outer, () => 0.165, 0.03, 0.01, 0.002), cloth(c.belt)));
     if (c.buttons !== undefined) {
       const placket = new THREE.BoxGeometry(0.05, 0.48, 0.004, 1, 24, 1);
@@ -478,7 +500,8 @@ export function buildDressed(a: AssetRegistry, figure: FigureId, outfit: Exclude
     torso.add(bag);
   }
 
-  B.head(a, head, d.hat !== undefined);
+  if (figure === 'explorer') jimmyHead(head, d.hat !== undefined);
+  else joyHead(a, head, d.hat !== undefined);
   if (d.hat) addHat(head, B.hat, d.hat);
   limbs.bind();
   return root;
@@ -505,16 +528,16 @@ function addArmsAndLegs(limbs: LimbSkinner, d: Dress, B: Body, skinColor: number
     const foot = limbs.at(`ankle${n}`, d.shoes.kind === 'boot' ? 0.09 : 0.045);
     const leg = (from: THREE.Vector3, to: THREE.Vector3, points: ReadonlyArray<readonly [number, number]>, m: THREE.Material, hold = 0.45): void => {
       const joint = (from.y - knee.y) / (from.y - to.y);
-      limbs.add(skinnedTube({ a: from, b: to, joint, blend: 0.07 * (0.525 / (from.y - to.y)), upper: I[`leg${n}`]!, lower: I[`knee${n}`]!, top: { bone: I.body!, until: 0.14, weight: hold }, crease: -1, radius: profile(points) }), m);
+      limbs.add(skinnedTube({ a: from, b: to, joint, blend: 0.07 * (0.525 / (from.y - to.y)), upper: I[`leg${n}`]!, lower: I[`knee${n}`]!, top: { bone: I.body!, until: 0.14, weight: hold }, crease: -1, rings: 30, folds: m === trousers ? 0.9 : 0, ...(m === trousers ? { shift: hipShift(n === 'L') } : {}), radius: profile(points) }), m);
     };
     const k = B.leg;
     if (d.legs.cut === 'long') {
       const u = (hip.y - knee.y) / (hip.y - foot.y);
-      leg(hip, foot, [[0, 0.089 * k], [0.25, 0.083 * k], [u - 0.06, 0.073 * k], [u, 0.071 * k], [u + 0.16, 0.073 * k], [1, 0.067 * k]], trousers);
+      leg(hip, foot, [[0, 0.086], [0.06, HIP], [0.12, HIP], [0.34, 0.083 * k], [u - 0.06, 0.073 * k], [u, 0.071 * k], [u + 0.16, 0.073 * k], [1, 0.067 * k]], trousers);
     } else {
       const u = (hip.y - knee.y) / (hip.y - foot.y);
       leg(hip, foot, [[0, 0.08 * k], [0.25, 0.073 * k], [u - 0.06, 0.06 * k], [u, 0.058 * k], [u + 0.18, 0.06 * k], [1, 0.043 * k]], skin);
-      if (d.legs.cut === 'short') leg(hip, knee.clone().add(new THREE.Vector3(0, 0.045, 0)), [[0, 0.092 * k], [0.4, 0.09 * k], [1, 0.094 * k]], trousers);
+      if (d.legs.cut === 'short') leg(hip, knee.clone().add(new THREE.Vector3(0, 0.045, 0)), [[0, 0.086], [0.13, HIP], [0.26, HIP], [0.7, 0.092 * k], [1, 0.094 * k]], trousers);
     }
     if (d.socks !== undefined) {
       const m = ownMaterial(d.socks, Fabric.Knit, 0.9, { vertexColors: true });
@@ -525,7 +548,7 @@ function addArmsAndLegs(limbs: LimbSkinner, d: Dress, B: Body, skinColor: number
       const m = ownMaterial(d.shoes.color, Fabric.Leather, 0.42, { vertexColors: true });
       const from = knee.clone().add(new THREE.Vector3(0, -0.085, 0));
       const to = limbs.at(`ankle${n}`, 0.0);
-      limbs.add(skinnedTube({ a: from, b: to, joint: -2, blend: 0.1, upper: I[`leg${n}`]!, lower: I[`knee${n}`]!, crease: -1, rings: 12, depth: 1, radius: profile([[0, 0.066], [0.04, 0.083], [0.12, 0.081], [0.6, 0.073], [1, 0.068]]) }), m);
+      limbs.add(skinnedTube({ a: from, b: to, joint: -2, blend: 0.1, upper: I[`leg${n}`]!, lower: I[`knee${n}`]!, crease: -1, rings: 12, depth: 1, radius: profile([[0, 0.066], [0.04, 0.083], [0.12, 0.081], [0.55, 0.071], [0.85, 0.061], [1, 0.057]]) }), m);
     }
 
     // ---- arms
@@ -534,7 +557,7 @@ function addArmsAndLegs(limbs: LimbSkinner, d: Dress, B: Body, skinColor: number
     const q = B.arm;
     const arm = (from: THREE.Vector3, to: THREE.Vector3, points: ReadonlyArray<readonly [number, number]>, m: THREE.Material, blend: number): THREE.BufferGeometry => {
       const joint = (from.y - elbow.y) / (from.y - to.y);
-      const g = skinnedTube({ a: from, b: to, joint, blend, upper: I[`arm${n}`]!, lower: I[`elbow${n}`]!, top: { bone: I.torso!, until: 0.13, weight: 0.15 }, crease: 1, rings: 22, radius: profile(points) });
+      const g = skinnedTube({ a: from, b: to, joint, blend, upper: I[`arm${n}`]!, lower: I[`elbow${n}`]!, top: { bone: I.torso!, until: 0.13, weight: 0.15 }, crease: 1, rings: 28, folds: m === sleeve ? 0.9 : 0, shift: (u) => (n === 'L' ? -1 : 1) * 0.028 * (1 - smoothstep(u * (from.y - to.y), 0, 0.1)), radius: profile(points) });
       limbs.add(g, m);
       return g;
     };
@@ -548,7 +571,7 @@ function addArmsAndLegs(limbs: LimbSkinner, d: Dress, B: Body, skinColor: number
       len = shoulder.y - wrist.y;
     } else {
       const u = (shoulder.y - elbow.y) / (shoulder.y - wrist.y);
-      arm(shoulder, wrist, [[0, 0], [0.025, 0.03 * q], [0.07, 0.046 * q], [0.15, 0.053 * q], [u, 0.05 * q], [0.75, 0.048 * q], [1, 0.041 * q]], skin, 0.12);
+      arm(shoulder, wrist, [[0, 0], [0.025, 0.03 * q], [0.07, 0.046 * q], [0.15, 0.053 * q], [u, 0.048 * q], [0.72, 0.046 * q], [0.88, 0.034 * q], [0.95, 0.0285 * q], [1, 0.018 * q]], skin, 0.12);
       if (s.sleeves === 'short') {
         const end = elbow.clone().add(new THREE.Vector3(0, 0.004, 0));
         g = arm(shoulder, end, [[0, 0], [0.035, 0.037 * w], [0.1, 0.057 * w], [0.22, 0.068 * w], [1, 0.064 * w]], sleeve, 0.04);

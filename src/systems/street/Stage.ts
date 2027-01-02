@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Engine } from '../../core/Engine';
 import type { StringKey } from '../../core/I18n';
 import type { Random } from '../../core/Random';
-import { randomLook } from '../../entities/npc/CrowdPlanner';
+import { plainClothes, randomLook } from '../../entities/npc/CrowdPlanner';
 import type { Dogs } from '../../entities/npc/Dogs';
 import type { NpcLook } from '../../entities/npc/NpcRenderer';
 import { Pedestrian } from '../../entities/npc/Pedestrian';
@@ -111,6 +111,8 @@ export class Stage {
   person(at: Spot, heading: number, kind: 'adult' | 'child' = 'adult', wear: Partial<NpcLook> = {}): Pedestrian {
     let look = randomLook(this.rng);
     for (let i = 0; i < 16 && (kind === 'child' ? look.scale >= 0.8 : look.scale < 0.93); i++) look = randomLook(this.rng);
+    // (Who is dressed from head to toe wears nothing of their own over it.)
+    if (wear.top && wear.shoes) plainClothes(look);
     look = { ...look, ...wear };
     const p = new Pedestrian(this.ids++, look, kind === 'child' ? 1.15 : 1.35);
     p.pos.set(at.x, this.groundY(at.x, at.z), at.z);

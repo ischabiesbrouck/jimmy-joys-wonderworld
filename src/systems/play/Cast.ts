@@ -42,10 +42,10 @@ export interface Actor {
 }
 
 /** A look from plain colours. */
-export function looks(o: { skin: number; top: number; bottom: number; shoes?: number; hair: number } & Partial<Omit<NpcLook, 'skin' | 'top' | 'bottom' | 'shoes' | 'hair'>>): NpcLook {
-  const { skin, top, bottom, shoes = 0x3a2f28, hair, ...rest } = o;
+export function looks(o: { skin: number; top: number; bottom: number; shoes?: number; hair: number; accent?: number; jacket?: number } & Partial<Omit<NpcLook, 'skin' | 'top' | 'bottom' | 'shoes' | 'hair' | 'accent' | 'jacket'>>): NpcLook {
+  const { skin, top, bottom, shoes = 0x3a2f28, hair, accent, jacket, ...rest } = o;
   const c = (v: number): THREE.Color => new THREE.Color(v);
-  return { scale: 1, hairStyle: 0, build: 1, ...rest, skin: c(skin), top: c(top), bottom: c(bottom), shoes: c(shoes), hair: c(hair) };
+  return { scale: 1, hairStyle: 0, build: 1, ...rest, skin: c(skin), top: c(top), bottom: c(bottom), shoes: c(shoes), hair: c(hair), ...(accent === undefined ? {} : { accent: c(accent) }), ...(jacket === undefined ? {} : { jacket: c(jacket) }) };
 }
 
 /**

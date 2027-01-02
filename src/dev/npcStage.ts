@@ -59,6 +59,11 @@ export async function npcStage(width = 1500, height = 640) {
       camera.position.set(0, o.h ?? 1.3, o.dist ?? 11);
       camera.lookAt(0, o.ty ?? 0.85, 0);
       scene.overrideMaterial = o.override ?? null;
+      // (Twice: how detailed people are drawn follows from where the camera was.)
+      gl.render(scene, camera);
+      people.begin();
+      list.forEach((e, i) => people.add(new THREE.Vector3((i - (list.length - 1) / 2) * (o.gap ?? 0.95), e.y ?? 0, 0), e.facing ?? o.facing ?? 0.5, e.look, pose(e.pose)));
+      people.commit();
       gl.render(scene, camera);
       await fetch(`/__shot?name=${encodeURIComponent(name)}`, { method: 'POST', body: gl.domElement.toDataURL('image/png') });
       return `${name}: ${gl.info.render.triangles} tris, ${gl.info.render.calls} calls`;

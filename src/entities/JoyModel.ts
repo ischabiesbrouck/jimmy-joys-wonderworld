@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { AssetRegistry } from '../core/AssetRegistry';
 import { Fabric, characterMaterial } from '../render/CharacterShading';
 import { SurfaceBuilder } from '../render/SurfaceBuilder';
-import { type Bones, LimbSkinner, TorsoShape, addBackpack, addFace, addShoe, avatarBones, leather, mesh, ownMaterial, profile, skinCoat, skinnedTube, strapGeometry, sweep } from './AvatarParts';
+import { type Bones, LimbSkinner, TorsoShape, addBackpack, addFace, addHand, addShoe, avatarBones, cuffGeometry, leather, mesh, ownMaterial, profile, seatGeometry, skinCoat, skinnedTube, strapGeometry, sweep, HIP, hipShift } from './AvatarParts';
 
 export const JOY_SKIN = 0xf0bd94;
 
@@ -162,7 +162,7 @@ export interface JacketCut {
   hem: number;
   /** Half the opening at the front, at height y. */
   edge: (y: number) => number;
-  /** Width of the band (or lapel) along the edge: 0 at the hem ??? 1 at the neck. */
+  /** Width of the band (or lapel) along the edge: 0 at the hem … 1 at the neck. */
   band: (t: number) => number;
   /** A band round the hem as well. */
   hemBand: boolean;
@@ -196,9 +196,10 @@ export function addJacket(limbs: LimbSkinner, torsoY: number, cloth: THREE.Mater
     const y = lerp(HEM - 0.004, 0.5, i / 26);
     const x = edgeX(y) + 0.008;
     const n = JACKET.normal(x, y);
-    n.y = smoothstep(y, 0.4, 0.52) * 0.8;
+    const up = smoothstep(y, 0.42, 0.5);
+    n.y = up * 1.3;
     n.normalize();
-    front.push([new THREE.Vector3(x, y, JACKET.z(x, y)).addScaledVector(n, 0.006), n]);
+    front.push([new THREE.Vector3(x, y, JACKET.z(x, y)).addScaledVector(n, 0.006 + 0.012 * up), n]);
   }
   for (const [p, n] of front) {
     path.push(p);
@@ -207,7 +208,7 @@ export function addJacket(limbs: LimbSkinner, torsoY: number, cloth: THREE.Mater
   for (let i = 1; i < 14; i++) {
     const a = lerp(Math.PI * 0.32, Math.PI * 1.68, i / 14);
     const up = Math.sin((i / 14) * Math.PI);
-    path.push(new THREE.Vector3(Math.sin(a) * 0.096, 0.508 + 0.026 * up ** 0.6, Math.cos(a) * 0.082 - 0.004));
+    path.push(new THREE.Vector3(Math.sin(a) * 0.096, 0.514 + 0.028 * up ** 0.6, Math.cos(a) * 0.082 - 0.004));
     normals.push(new THREE.Vector3(Math.sin(a), 0.75 - 0.35 * up, Math.cos(a)).normalize());
   }
   for (const [p, n] of [...front].reverse()) {
@@ -249,8 +250,8 @@ function addLimbs(limbs: LimbSkinner, cloth: THREE.Material, plum: THREE.Materia
     limbs.add(
       skinnedTube({
         a: hip, b: ankle, joint: kneeU, blend: 0.07, upper: B[`leg${s}`]!, lower: B[`knee${s}`]!,
-        top: { bone: B.body!, until: 0.14, weight: 0.45 }, crease: -1,
-        radius: profile([[0, 0.088], [0.22, 0.081], [kneeU - 0.06, 0.068], [kneeU, 0.065], [kneeU + 0.17, 0.067], [1, 0.055]]),
+        top: { bone: B.body!, until: 0.14, weight: 0.45 }, crease: -1, folds: 0.9, rings: 34, shift: hipShift(s === 'L'),
+        radius: profile([[0, 0.085], [0.06, 0.095], [0.12, 0.095], [0.34, 0.08], [kneeU - 0.06, 0.068], [kneeU, 0.065], [kneeU + 0.17, 0.067], [1, 0.055]]),
       }),
       trousers,
     );
@@ -263,7 +264,8 @@ function addLimbs(limbs: LimbSkinner, cloth: THREE.Material, plum: THREE.Materia
     const radius = profile([[0, 0], [0.025, 0.034], [0.07, 0.054], [0.16, 0.064], [0.45, 0.062], [1, 0.071]]);
     const sleeve = skinnedTube({
       a: shoulder, b: end, joint: elbowU, blend: 0.12, upper: B[`arm${s}`]!, lower: B[`elbow${s}`]!,
-      top: { bone: B.torso!, until: 0.13, weight: 0.15 }, crease: 1, rings: 22, sides: 24, depth: wide, radius,
+      top: { bone: B.torso!, until: 0.13, weight: 0.15 }, crease: 1, rings: 28, sides: 26, depth: wide, radius, folds: 0.9,
+      shift: (u) => (s === 'L' ? -1 : 1) * 0.028 * (1 - smoothstep(u, 0, 0.3)),
     });
     const uv = sleeve.getAttribute('uv');
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + (s === 'L' ? 0.3 : 0.75), (uv.getY(i) * len) / TILE + 0.2);
@@ -290,7 +292,7 @@ function addLimbs(limbs: LimbSkinner, cloth: THREE.Material, plum: THREE.Materia
     limbs.add(
       skinnedTube({
         a: fa, b: fb, joint: 0.04 / 0.255, blend: 0.1, upper: B[`arm${s}`]!, lower: B[`elbow${s}`]!, crease: 1, rings: 14,
-        radius: profile([[0, 0.046], [0.16, 0.047], [0.45, 0.044], [1, 0.037]]),
+        radius: profile([[0, 0.044], [0.16, 0.044], [0.42, 0.044], [0.8, 0.0325], [0.92, 0.027], [1, 0.016]]),
       }),
       skin,
     );
@@ -309,7 +311,7 @@ function hairColor(k: THREE.Color, t: number, shade: number): void {
 
 /** Head centre to hair surface in direction `dir`, over a skull that is a little higher than wide. */
 const scalp = (dir: THREE.Vector3, lift: number, out: THREE.Vector3): THREE.Vector3 =>
-  out.set(dir.x * (0.204 + lift), dir.y * (0.219 + lift), dir.z * (0.206 + lift));
+  out.set(dir.x * (0.206 + lift), dir.y * (0.223 + lift), dir.z * (0.211 + lift));
 
 /** Shoulder-length hair: a cap, the front swept back with some volume and pinned, and a fall of locks that swings. */
 function addHair(a: AssetRegistry, head: THREE.Object3D, underHat: boolean): void {
@@ -343,7 +345,9 @@ function addHair(a: AssetRegistry, head: THREE.Object3D, underHat: boolean): voi
         new THREE.Vector3(side * 0.9, 0.5 + b * 0.14, 0.52 - b * 0.7),
         new THREE.Vector3(side * 1.0, 0.1 + b * 0.02, 0.24 - b * 0.62),
       ];
-      const lifts = [0.006, 0.04 - b * 0.012, 0.03, 0.014];
+      // (The first ones lie flat on the hairline, or you look in under them.)
+      const up = smoothstep(b, 0, 0.5);
+      const lifts = [0.006, lerp(0.019, 0.034, up) - b * 0.006, lerp(0.016, 0.03, up), lerp(0.01, 0.014, up)];
       curve.points = dirs.map((d, j) => scalp(d.normalize(), lifts[j]! + (i % 2) * 0.003, new THREE.Vector3()));
       const path = curve.getPoints(22);
       const normals = path.map((p) => p.clone().normalize());
@@ -412,11 +416,11 @@ function addHair(a: AssetRegistry, head: THREE.Object3D, underHat: boolean): voi
 
 /** Her neck, face and hair; under a hat the hair lies flat. */
 export function joyHead(a: AssetRegistry, head: THREE.Object3D, underHat = false): void {
-  const skin = characterMaterial(COLOR.skin, Fabric.Skin, { roughness: 0.55 });
-  head.add(mesh(new THREE.CylinderGeometry(0.052, 0.062, 0.11, 16), skin, 0, -0.145, 0));
-  head.add(mesh(new THREE.SphereGeometry(0.21, 32, 24).scale(0.97, 1.05, 0.97), skin));
+  addFace(head, {
+    shape: { jaw: 0.34, cheeks: 0.95, nose: 0.74, young: 0.6 }, skin: COLOR.skin, iris: 0x6f95b0, brow: 0x7d5a36, lips: 0xc46a68, blush: 0.75, freckles: 0.25,
+    paint: [0.78, 1.15, 0.7, 0.62], lashes: 0.14, lashColor: 0x33221b, smile: 1,
+  });
   addHair(a, head, underHat);
-  addFace(a, head, skin, { iris: 0x7397b0, brow: 0x84603a, browSize: 0.0075, browArch: true, cheek: 0xeeac8d, lips: 0xb05560, lipSize: 0.006, lashes: 0x3b2820, teeth: true });
 }
 
 export function buildJoy(a: AssetRegistry): THREE.Group {
@@ -431,9 +435,9 @@ export function buildJoy(a: AssetRegistry): THREE.Group {
   const plum = cotton(COLOR.plum);
   const gold = a.material(0xd9a94e, { roughness: 0.3, metalness: 0.7 });
 
-  body.add(mesh(new THREE.SphereGeometry(0.168, 24, 12).scale(1, 0.34, 0.62), denim, 0, 0.005, 0));
+  body.add(mesh(seatGeometry(0.98), denim));
   for (const s of ['L', 'R'] as const) {
-    bones[`knee${s}`].add(mesh(new THREE.CylinderGeometry(0.0605, 0.0615, 0.03, 18), denim, 0, -0.187, 0));
+    bones[`knee${s}`].add(mesh(cuffGeometry(0.059, 0.03), denim, 0, -0.187, 0));
     const shoe = new THREE.Group();
     shoe.scale.set(0.94, 1, 0.96);
     addShoe(shoe, COLOR.shoes);
@@ -446,15 +450,12 @@ export function buildJoy(a: AssetRegistry): THREE.Group {
   torso.add(mesh(new THREE.TorusGeometry(0.069, 0.011, 8, 24).rotateX(Math.PI / 2), cotton(COLOR.top), 0, 0.528, 0));
 
   for (const [side, elbow] of [[1, bones.elbowL], [-1, bones.elbowR]] as const) {
-    elbow.add(mesh(new THREE.SphereGeometry(1, 20, 14).scale(0.036, 0.054, 0.026), skin, 0, -0.245, 0.004));
-    const thumb = mesh(new THREE.CapsuleGeometry(0.0125, 0.034, 4, 10), skin, -side * 0.027, -0.227, 0.02);
-    thumb.rotation.set(0.45, 0, side * 0.55);
-    elbow.add(thumb);
+    addHand(elbow, side, skin, 0.95);
   }
   // Her bracelet: a string of beads with a gold one now and then.
   for (let i = 0; i < 14; i++) {
     const w = (i / 14) * Math.PI * 2;
-    bones.elbowL.add(mesh(new THREE.SphereGeometry(0.0078, 8, 6), i % 4 === 0 ? gold : a.material(0x9b6a86, { roughness: 0.35 }), Math.sin(w) * 0.042, -0.192, Math.cos(w) * 0.04));
+    bones.elbowL.add(mesh(new THREE.SphereGeometry(0.0078, 8, 6), i % 4 === 0 ? gold : a.material(0x9b6a86, { roughness: 0.35 }), Math.sin(w) * 0.0345, -0.188, Math.cos(w) * 0.033));
   }
 
   addBackpack(a, torso, { bag: COLOR.bag, flap: 0x7c5140, ties: 0x5a3a2c });

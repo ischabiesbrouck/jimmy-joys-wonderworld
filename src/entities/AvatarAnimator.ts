@@ -750,7 +750,7 @@ export class AvatarAnimator {
     for (const side of ['L', 'R'] as const) {
       const s = side === 'L' ? 1 : -1;
       const lid = n[`lid${side}`];
-      if (lid) lid.rotation.x = closed ? 1.25 : -0.75 - this.surprise * 0.35 + this.tired * 0.45;
+      if (lid) lid.rotation.x = closed ? 0.64 : -0.75 - this.surprise * 0.35 + this.tired * 0.45;
       const brow = n[`brow${side}`];
       if (brow) {
         brow.position.y = 0.075 + this.surprise * 0.022 + this.grin * 0.008 - this.tired * 0.006;

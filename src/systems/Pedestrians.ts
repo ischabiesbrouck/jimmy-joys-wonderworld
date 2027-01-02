@@ -59,7 +59,6 @@ export class Pedestrians implements GameSystem, CrowdContext, CrowdHost {
   private readonly bodies: RigidBody[] = [];
   private readonly obstacles: THREE.Vector3[] = [];
   private readonly lastFocus = new THREE.Vector3();
-  private readonly drawLook: NpcLook = randomLook(new Random(1));
   private pois: Poi[] = [];
   private poiTimer = 0;
   private spawnTimer = 0;
@@ -429,12 +428,11 @@ export class Pedestrians implements GameSystem, CrowdContext, CrowdHost {
     this.renderer.begin();
     for (const p of this.people) {
       if (p.pos.distanceToSquared(focus) < 100 * 100) this.obstacles.push(p.pos);
-      Object.assign(this.drawLook, p.look);
       // Pop in/out with a little ease (appearing from a door, going inside).
       const a = Math.min(1, Math.max(0, p.appear));
-      this.drawLook.scale = p.look.scale * (a < 1 ? 1 - (1 - a) ** 3 : 1);
-      if (this.drawLook.scale < 0.02) continue;
-      this.renderer.add(p.pos, p.heading, this.drawLook, p.pose);
+      const look: NpcLook = a < 1 ? { ...p.look, scale: p.look.scale * (1 - (1 - a) ** 3) } : p.look;
+      if (look.scale < 0.02) continue;
+      this.renderer.add(p.pos, p.heading, look, p.pose);
     }
     // Cyclists in traffic (Traffic moves the bikes; we draw who's pedalling).
     this.traffic.forEachBike((pos, heading, rider) => {

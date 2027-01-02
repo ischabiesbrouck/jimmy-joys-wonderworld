@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { type Community, type Part, type Service, partAt } from '../config/churchHours';
 import type { EventBus } from '../core/EventBus';
 import { Random } from '../core/Random';
-import { randomLook } from '../entities/npc/CrowdPlanner';
+import { plainClothes, randomLook } from '../entities/npc/CrowdPlanner';
 import { type NpcLook, NpcRenderer } from '../entities/npc/NpcRenderer';
 import { type CrowdContext, type Hazard, Pedestrian } from '../entities/npc/Pedestrian';
 import { SpeechBubbles } from '../entities/npc/SpeechBubbles';
@@ -19,6 +19,12 @@ const GREEN = 0x2f6b3c;
 export function habitLook(c: Community, sister: boolean, rng: Random): NpcLook {
   const look = randomLook(rng);
   for (let i = 0; i < 12 && look.scale < 0.8; i++) Object.assign(look, randomLook(rng));
+  plainClothes(look);
+  look.lips = false;
+  if (sister) {
+    look.beard = false;
+    look.stubble = 0;
+  }
   look.top = new THREE.Color(c.robe);
   look.bottom = new THREE.Color(c.robe);
   look.shoes = new THREE.Color(c.shoes);
@@ -282,6 +288,7 @@ export class ChurchService implements CrowdContext {
       return look;
     }
     const linen = new THREE.Color(0xf4f0e6);
+    plainClothes(look);
     look.top = linen;
     look.longSleeves = true;
     look.robe = true;
@@ -295,7 +302,8 @@ export class ChurchService implements CrowdContext {
       look.bottom = new THREE.Color(0x8c1d22);
       look.scale = 0.84;
       look.hairStyle = role === 'serverL' ? 0 : 2;
-      look.glasses = false;
+      look.glasses = look.beard = look.lips = false;
+      look.stubble = look.age = 0;
       look.hair = new THREE.Color(role === 'serverL' ? 0x5a3825 : 0x2b1d14);
     }
     return look;

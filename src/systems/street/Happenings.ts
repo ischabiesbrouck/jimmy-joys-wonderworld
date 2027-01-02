@@ -193,7 +193,7 @@ export class Band extends Parade {
 
   constructor(stage: Stage, trail: Trail) {
     super(stage, trail);
-    const uniform = { top: new THREE.Color(0xa8202c), bottom: new THREE.Color(0x1f2a44), shoes: new THREE.Color(0x16181c), hair: new THREE.Color(0x1f2a44), hairStyle: 6, longSleeves: true, skirt: false };
+    const uniform = { top: new THREE.Color(0xa8202c), bottom: new THREE.Color(0x1f2a44), shoes: new THREE.Color(0x16181c), accent: new THREE.Color(0x1f2a44), hairStyle: 6, longSleeves: true, skirt: false };
     const start = trail.at(0);
     const gold = stage.material(0xd9ab3c, 0.28, 0.9);
     const major = this.join(stage.person(start, 0, 'adult', uniform), 0, 0);
